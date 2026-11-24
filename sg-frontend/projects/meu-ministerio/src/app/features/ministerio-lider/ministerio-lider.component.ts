@@ -109,11 +109,9 @@ export class MinisterioLiderComponent implements OnInit {
   carregarDisponiveis(): void {
     if (!this.ministerioId) return;
     this.carregandoMembros = true;
-    this.api.listarMembros().subscribe({
-      next: (todos) => {
-        // Filtra os que já estão no ministério
-        const jaNoMinisterio = new Set(this.membros.map(m => m.membroId));
-        this.membrosDisponiveis = todos.filter(m => !jaNoMinisterio.has(m.id));
+    this.api.membrosDisponiveisDoMinisterio(this.ministerioId).subscribe({
+      next: (disponiveis) => {
+        this.membrosDisponiveis = disponiveis;
         this.carregandoMembros = false;
       },
       error: () => {

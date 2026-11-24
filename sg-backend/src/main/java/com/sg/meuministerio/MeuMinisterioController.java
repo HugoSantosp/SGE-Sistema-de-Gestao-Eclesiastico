@@ -12,6 +12,7 @@ import com.sg.meuministerio.dto.AlterarPapelRequestDTO;
 import com.sg.meuministerio.dto.ConfirmarEscalaRequestDTO;
 import com.sg.meuministerio.dto.CriarEscalaRequestDTO;
 import com.sg.meuministerio.dto.EscalaUpdateRequestDTO;
+import com.sg.meuministerio.dto.MembroDisponivelDTO;
 import com.sg.meuministerio.dto.MembroMinisterioDTO;
 import com.sg.meuministerio.dto.MinisterioDoUsuarioDTO;
 import com.sg.shared.exceptions.BusinessException;
@@ -73,6 +74,15 @@ public class MeuMinisterioController {
             @PathVariable Long ministerioId,
             Authentication authentication) {
         return ResponseEntity.ok(meuMinisterioService.listarMembrosDoMinisterio(ministerioId, usuarioLogado(authentication)));
+    }
+
+    @GetMapping("/ministerios/{ministerioId}/membros-disponiveis")
+    @Operation(summary = "Membros da igreja que ainda não estão no ministério (líder/pastor)",
+            description = "Alimenta o select de adicionar membro sem exigir acesso à listagem completa de membros")
+    public ResponseEntity<List<MembroDisponivelDTO>> membrosDisponiveis(
+            @PathVariable Long ministerioId,
+            Authentication authentication) {
+        return ResponseEntity.ok(meuMinisterioService.listarMembrosDisponiveis(ministerioId, usuarioLogado(authentication)));
     }
 
     @PostMapping("/ministerios/{ministerioId}/membros")

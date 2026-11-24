@@ -18,6 +18,7 @@ import com.sg.escala.dto.EscalaResponseDTO;
 import com.sg.membros.Membro;
 import com.sg.membros.MembroRepository;
 import com.sg.meuministerio.dto.AdicionarMembroRequestDTO;
+import com.sg.meuministerio.dto.MembroDisponivelDTO;
 import com.sg.meuministerio.dto.MembroMinisterioDTO;
 import com.sg.meuministerio.dto.MinisterioDoUsuarioDTO;
 import com.sg.ministerios.MinisterioMembro;
@@ -33,9 +34,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -149,6 +152,24 @@ public class MeuMinisterioService {
                         v.getMembro().getTelefone(),
                         v.getMembro().getFoto(),
                         v.getPapel()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MembroDisponivelDTO> listarMembrosDisponiveis(Long ministerioId, Usuario usuario) {
+        validarLider(usuario, ministerioId);
+        if (!ministerioRepository.existsById(ministerioId)) {
+            throw new ResourceNotFoundException("Ministério", ministerioId);
+        }
+
+        Set<Long> jaVinculados = ministerioMembroRepository.findByMinisterioId(ministerioId).stream()
+                .map(v -> v.getMembro().getId())
+                .collect(Collectors.toSet());
+
+        return membroRepository.findAll().stream()
+                .filter(m -> !jaVinculados.contains(m.getId()))
+                .sorted(Comparator.comparing(Membro::getNome, String.CASE_INSENSITIVE_ORDER))
+                .map(m -> new MembroDisponivelDTO(m.getId(), m.getNome(), m.getDocumento(), m.getTelefone()))
                 .toList();
     }
 

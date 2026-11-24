@@ -61,6 +61,11 @@ export class MmApiService {
 
   // ===== Líder: membros disponíveis (todos os membros da igreja) =====
 
+  /** Membros da igreja que ainda não estão no ministério (endpoint do próprio app). */
+  membrosDisponiveisDoMinisterio(ministerioId: number): Observable<MembroSimple[]> {
+    return this.http.get<MembroSimple[]>(`${this.baseUrl}/ministerios/${ministerioId}/membros-disponiveis`);
+  }
+
   listarMembros(): Observable<MembroSimple[]> {
     return this.http.get<MembroSimple[]>('/api/membros');
   }

@@ -162,6 +162,49 @@ a { text-decoration: none; color: inherit; }
 .btn-success { background: #22c55e; color: #fff; }
 .btn-sm { padding: 6px 14px; font-size: 0.8125rem; }
 
+/* ===== Abas (segmented control) ===== */
+.mm-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+}
+
+.mm-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 20px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.mm-tab:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.mm-tab.active {
+  background: var(--orange);
+  color: #fff;
+  box-shadow: 0 2px 8px var(--orange-glow);
+}
+
+.mm-tab.active:hover {
+  background: var(--orange-hover);
+  color: #fff;
+}
+
 /* ===== Badges ===== */
 .badge {
   padding: 4px 10px;
