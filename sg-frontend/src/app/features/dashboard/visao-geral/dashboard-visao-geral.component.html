@@ -1,0 +1,184 @@
+<div class="mb-3 d-flex flex-wrap align-items-end justify-content-between gap-2">
+  <div>
+    <h4 class="fw-bold mb-1" style="color:var(--orange);"><i class="bi bi-grid me-2"></i>Visão Geral</h4>
+    <p class="mb-0" style="color:var(--text-secondary); font-size:0.875rem;">
+      Um resumo de tudo, montado conforme o seu perfil
+    </p>
+  </div>
+
+  <div class="d-flex flex-wrap align-items-end gap-2">
+    <div>
+      <label class="form-label mb-1" style="font-size:0.75rem;color:var(--text-secondary);">Período</label>
+      <select class="form-select form-select-sm" [(ngModel)]="periodo" (ngModelChange)="aplicarPeriodo($any($event))">
+        <option value="MES_ATUAL">Mês atual</option>
+        <option value="MES_ANTERIOR">Mês anterior</option>
+      </select>
+    </div>
+    <button class="btn btn-primary btn-sm" (click)="carregar()">
+      <i class="bi bi-arrow-clockwise"></i> Atualizar
+    </button>
+  </div>
+</div>
+
+<div *ngIf="loading" class="d-flex justify-content-center py-5"><div class="spinner"></div></div>
+
+<div *ngIf="!loading && erro" class="card text-center py-5">
+  <i class="bi bi-exclamation-triangle fs-1" style="color:#ef4444"></i>
+  <p class="mt-3 mb-0" style="color:var(--text-secondary);">{{ erro }}</p>
+</div>
+
+<div *ngIf="!loading && !erro && dados">
+  <!-- Indicadores -->
+  <div class="row g-3 mb-4" *ngIf="temIndicadores">
+    <div class="col-xl-3 col-md-6" *ngIf="dados.indicadores.membrosAtivos !== null">
+      <div class="stat-card" style="border-left-color:#3b82f6;">
+        <div class="d-flex align-items-center gap-3">
+          <div class="stat-icon" style="color:#3b82f6"><i class="bi bi-people"></i></div>
+          <div>
+            <div class="stat-number">{{ dados.indicadores.membrosAtivos }}</div>
+            <div class="stat-label">Membros ativos</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6" *ngIf="dados.indicadores.tarefasPendentes !== null">
+      <div class="stat-card" style="border-left-color:#f59e0b;">
+        <div class="d-flex align-items-center gap-3">
+          <div class="stat-icon" style="color:#f59e0b"><i class="bi bi-check2-square"></i></div>
+          <div>
+            <div class="stat-number">{{ dados.indicadores.tarefasPendentes }}</div>
+            <div class="stat-label">Tarefas pendentes</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6" *ngIf="dados.indicadores.eventosProximos !== null">
+      <div class="stat-card" style="border-left-color:#a855f7;">
+        <div class="d-flex align-items-center gap-3">
+          <div class="stat-icon" style="color:#a855f7"><i class="bi bi-calendar-event"></i></div>
+          <div>
+            <div class="stat-number">{{ dados.indicadores.eventosProximos }}</div>
+            <div class="stat-label">Eventos próximos</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6" *ngIf="dados.indicadores.escalasAbertas !== null">
+      <div class="stat-card" style="border-left-color:#14b8a6;">
+        <div class="d-flex align-items-center gap-3">
+          <div class="stat-icon" style="color:#14b8a6"><i class="bi bi-calendar-week"></i></div>
+          <div>
+            <div class="stat-number">{{ dados.indicadores.escalasAbertas }}</div>
+            <div class="stat-label">Escalas abertas</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Financeiro resumido -->
+  <div class="row g-3 mb-4" *ngIf="dados.financeiro">
+    <div class="col-xl-3 col-md-6">
+      <div class="card h-100">
+        <div class="stat-label mb-1">Receitas recebidas</div>
+        <div class="fs-5 fw-bold" style="color:#22c55e">{{ moeda(dados.financeiro.receitasRecebidas) }}</div>
+      </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+      <div class="card h-100">
+        <div class="stat-label mb-1">Despesas pagas</div>
+        <div class="fs-5 fw-bold" style="color:#ef4444">{{ moeda(dados.financeiro.despesasPagas) }}</div>
+      </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+      <div class="card h-100">
+        <div class="stat-label mb-1">Resultado do período</div>
+        <div class="fs-5 fw-bold" [style.color]="dados.financeiro.resultado >= 0 ? '#22c55e' : '#ef4444'">
+          {{ moeda(dados.financeiro.resultado) }}
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+      <div class="card h-100">
+        <div class="stat-label mb-1">Saldo disponível</div>
+        <div class="fs-5 fw-bold">{{ moeda(dados.financeiro.saldoDisponivel) }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <!-- Precisa de atenção -->
+    <div class="col-xl-6">
+      <div class="table-container h-100">
+        <div class="table-header">
+          <h5 class="mb-0 fw-semibold"><i class="bi bi-bell me-2"></i>Precisa de atenção</h5>
+        </div>
+        <div class="p-3">
+          <div *ngIf="dados.alertas.length === 0" class="text-center py-3"
+               style="color:var(--text-secondary);">
+            <i class="bi bi-check-circle me-1" style="color:#22c55e"></i> Nada pendente no momento
+          </div>
+          <a *ngFor="let a of dados.alertas" [routerLink]="a.rota"
+             class="d-flex align-items-start gap-2 p-2 mb-2 text-decoration-none"
+             style="border-radius:10px; background:var(--bg-secondary); color:var(--text-primary);">
+            <i class="bi {{ iconeAlerta(a.severidade) }} mt-1" [style.color]="corAlerta(a.severidade)"></i>
+            <div>
+              <div class="fw-semibold" style="font-size:0.9rem;">{{ a.titulo }}</div>
+              <div style="font-size:0.8rem; color:var(--text-secondary);">{{ a.detalhe }}</div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Agenda -->
+    <div class="col-xl-6">
+      <div class="table-container h-100">
+        <div class="table-header">
+          <h5 class="mb-0 fw-semibold"><i class="bi bi-calendar3 me-2"></i>Próximos compromissos</h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr><th>Data</th><th>Compromisso</th><th>Tipo</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of dados.agenda">
+                <td class="fw-medium">{{ c.data }}<span *ngIf="c.hora"> · {{ c.hora }}</span></td>
+                <td>
+                  {{ c.titulo }}
+                  <div *ngIf="c.local" style="font-size:0.78rem; color:var(--text-secondary);">{{ c.local }}</div>
+                </td>
+                <td>
+                  <span class="badge" [ngClass]="c.tipo === 'ESCALA' ? 'badge-info' : 'badge-orange'">
+                    {{ c.tipo === 'ESCALA' ? 'Escala' : 'Evento' }}
+                  </span>
+                </td>
+              </tr>
+              <tr *ngIf="dados.agenda.length === 0">
+                <td colspan="3" class="text-center" style="color:var(--text-secondary);">
+                  Nenhum compromisso próximo
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Atalhos -->
+  <div class="card" *ngIf="dados.atalhos.length > 0">
+    <h5 class="mb-3 fw-semibold"><i class="bi bi-lightning-charge me-2"></i>Acesso rápido</h5>
+    <div class="d-flex flex-wrap gap-2">
+      <a *ngFor="let a of dados.atalhos" [routerLink]="a.rota"
+         class="btn d-inline-flex align-items-center gap-2"
+         style="background:var(--bg-secondary); color:var(--text-primary); border:1px solid var(--border-color);">
+        <i class="bi {{ a.icone }}" style="color:var(--orange)"></i> {{ a.label }}
+      </a>
+    </div>
+  </div>
+</div>

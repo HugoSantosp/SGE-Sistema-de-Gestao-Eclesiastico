@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { RoleGuard } from '../../core/auth/role.guard';
+import { DashboardVisaoGeralComponent } from './visao-geral/dashboard-visao-geral.component';
 import { DashboardPresidenteComponent } from './presidente/dashboard-presidente.component';
 import { DashboardPastorComponent } from './pastor/dashboard-pastor.component';
 import { DashboardTesoureiroComponent } from './tesoureiro/dashboard-tesoureiro.component';
@@ -12,6 +13,10 @@ const routes: Routes = [
     children: [
       {
         path: '',
+        component: DashboardVisaoGeralComponent
+      },
+      {
+        path: 'presidente',
         component: DashboardPresidenteComponent,
         canActivate: [RoleGuard],
         data: { roles: ['PASTOR_PRESIDENTE'] }
