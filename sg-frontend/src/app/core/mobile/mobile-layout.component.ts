@@ -227,7 +227,8 @@ export class MobileLayoutComponent {
     { route: 'admin/ministerios', label: 'Ministérios', icon: 'heart-outline' },
     { route: 'admin/celulas', label: 'Células', icon: 'home-outline' },
     { route: 'admin/profissionais', label: 'Mural', icon: 'briefcase-outline' },
-    { route: 'configuracoes', label: 'Configurações', icon: 'settings-outline' },
+    { route: 'configuracoes/informacoes', label: 'Informações', icon: 'information-circle-outline' },
+    { route: 'configuracoes/cultos-fixos', label: 'Cultos fixos', icon: 'calendar-outline' },
   ];
 
   constructor(private router: Router) {}

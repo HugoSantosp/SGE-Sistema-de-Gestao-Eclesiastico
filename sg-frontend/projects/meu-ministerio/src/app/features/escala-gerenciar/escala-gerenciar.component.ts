@@ -5,7 +5,8 @@ import { MmAuthService } from '../../core/auth/mm-auth.service';
 import { mmSelfUrl } from '../../core/config/mm-config';
 import {
   EscalaDetalhada, DataDetalhada, ConfirmacaoResponse,
-  EscalaDataDTO, DesignacaoRequest, MusicaSimple
+  EscalaDataDTO, DesignacaoRequest, MusicaSimple,
+  CultoFixo, PreviaDatas
 } from '../../core/models/mm.models';
 
 @Component({
@@ -41,6 +42,16 @@ export class EscalaGerenciarComponent implements OnInit {
   // Form nova data
   novaData: EscalaDataDTO = { nomeEvento: '', data: '', horario: '', local: '' };
   adicionandoData = false;
+
+  // Geração automática de datas pelos cultos fixos da igreja
+  mostrarGeracao = false;
+  cultosFixos: CultoFixo[] = [];
+  cultosSelecionados: number[] = [];
+  geracaoInicio = '';
+  geracaoFim = '';
+  previa: PreviaDatas | null = null;
+  carregandoCultos = false;
+  gerandoDatas = false;
 
   // Link do resultado
   resultadoLink = '';
@@ -115,8 +126,107 @@ export class EscalaGerenciarComponent implements OnInit {
 
   // ===== Datas =====
 
-  adicionarData(): void {
+  // ===== Geração automática de datas pelos cultos fixos =====
+
+  abrirGeracao(): void {
+    this.mostrarGeracao = !this.mostrarGeracao;
+    this.previa = null;
+    if (this.mostrarGeracao && this.cultosFixos.length === 0) {
+      this.carregarCultosFixos();
+    }
+  }
+
+  carregarCultosFixos(): void {
+    this.carregandoCultos = true;
+    this.api.cultosFixos().subscribe({
+      next: (lista) => {
+        this.cultosFixos = lista;
+        this.cultosSelecionados = lista.map(c => c.id);
+        this.carregandoCultos = false;
+      },
+      error: () => {
+        this.carregandoCultos = false;
+        this.error = 'Erro ao carregar os cultos fixos da igreja.';
+      }
+    });
+  }
+
+  cultoMarcado(id: number): boolean {
+    return this.cultosSelecionados.includes(id);
+  }
+
+  alternarCulto(id: number): void {
+    if (this.cultoMarcado(id)) {
+      this.cultosSelecionados = this.cultosSelecionados.filter(c => c !== id);
+    } else {
+      this.cultosSelecionados = [...this.cultosSelecionados, id];
+    }
+    this.previa = null;
+  }
+
+  previaDatas(): void {
     if (!this.escalaId) return;
+    if (this.cultosSelecionados.length === 0) {
+      this.error = 'Selecione ao menos um culto fixo.';
+      return;
+    }
+    if (!this.geracaoInicio || !this.geracaoFim) {
+      this.error = 'Informe o período inicial e final.';
+      return;
+    }
+
+    this.gerandoDatas = true;
+    this.error = '';
+    this.api.previaDatas(this.escalaId, {
+      cultoFixoIds: this.cultosSelecionados,
+      inicio: this.geracaoInicio,
+      fim: this.geracaoFim
+    }).subscribe({
+      next: (p) => {
+        this.previa = p;
+        this.gerandoDatas = false;
+      },
+      error: (err) => {
+        this.gerandoDatas = false;
+        this.previa = null;
+        this.error = err?.error?.message || 'Erro ao calcular a prévia das datas.';
+      }
+    });
+  }
+
+  confirmarGeracao(): void {
+    if (!this.escalaId || !this.previa) return;
+
+    this.gerandoDatas = true;
+    this.error = '';
+    this.api.gerarDatas(this.escalaId, {
+      cultoFixoIds: this.cultosSelecionados,
+      inicio: this.geracaoInicio,
+      fim: this.geracaoFim
+    }).subscribe({
+      next: (p) => {
+        this.gerandoDatas = false;
+        this.aviso = `${p.totalNovas} data(s) criada(s). ${p.totalExistentes} já existia(m).`;
+        this.previa = null;
+        this.mostrarGeracao = false;
+        this.carregar();
+      },
+      error: (err) => {
+        this.gerandoDatas = false;
+        this.error = err?.error?.message || 'Erro ao gerar as datas.';
+      }
+    });
+  }
+
+  rotuloDia(valor: string): string {
+    const mapa: { [k: string]: string } = {
+      SEGUNDA: 'Segunda', TERCA: 'Terça', QUARTA: 'Quarta', QUINTA: 'Quinta',
+      SEXTA: 'Sexta', SABADO: 'Sábado', DOMINGO: 'Domingo'
+    };
+    return mapa[valor] || valor;
+  }
+
+  adicionarData(): void {    if (!this.escalaId) return;
     if (!this.novaData.nomeEvento || !this.novaData.data || !this.novaData.horario) {
       this.error = 'Preencha nome, data e horário';
       return;

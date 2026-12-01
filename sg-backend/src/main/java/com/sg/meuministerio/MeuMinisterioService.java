@@ -4,6 +4,7 @@ import com.sg.escala.Escala;
 import com.sg.escala.EscalaConfirmacao;
 import com.sg.escala.EscalaConfirmacaoRepository;
 import com.sg.escala.EscalaConflitoService;
+import com.sg.escala.EscalaData;
 import com.sg.escala.EscalaDataRepository;
 import com.sg.escala.EscalaRepository;
 import com.sg.escala.EscalaService;
@@ -17,13 +18,17 @@ import com.sg.escala.dto.EscalaRequestDTO;
 import com.sg.escala.dto.EscalaResponseDTO;
 import com.sg.membros.Membro;
 import com.sg.membros.MembroRepository;
+import com.sg.config.CultoFixo;
 import com.sg.meuministerio.dto.AdicionarMembroRequestDTO;
+import com.sg.meuministerio.dto.GerarDatasRequestDTO;
 import com.sg.meuministerio.dto.MembroDisponivelDTO;
 import com.sg.meuministerio.dto.MembroMinisterioDTO;
 import com.sg.meuministerio.dto.MinisterioDoUsuarioDTO;
+import com.sg.meuministerio.dto.PreviaDatasResponseDTO;
 import com.sg.ministerios.MinisterioMembro;
 import com.sg.ministerios.MinisterioMembroRepository;
 import com.sg.ministerios.MinisterioRepository;
+import com.sg.shared.enums.DiaSemana;
 import com.sg.shared.enums.NivelAcesso;
 import com.sg.shared.enums.PapelMinisterio;
 import com.sg.shared.exceptions.BusinessException;
@@ -34,6 +39,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -68,6 +75,7 @@ public class MeuMinisterioService {
     private final EscalaConflitoService escalaConflitoService;
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final com.sg.config.CultoFixoRepository cultoFixoRepository;
 
     private static final String SENHA_TEMPORARIA = "12345678";
 
@@ -80,7 +88,8 @@ public class MeuMinisterioService {
                                 EscalaService escalaService,
                                 EscalaConflitoService escalaConflitoService,
                                 UsuarioRepository usuarioRepository,
-                                PasswordEncoder passwordEncoder) {
+                                PasswordEncoder passwordEncoder,
+                                com.sg.config.CultoFixoRepository cultoFixoRepository) {
         this.ministerioRepository = ministerioRepository;
         this.ministerioMembroRepository = ministerioMembroRepository;
         this.membroRepository = membroRepository;
@@ -91,6 +100,7 @@ public class MeuMinisterioService {
         this.escalaConflitoService = escalaConflitoService;
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.cultoFixoRepository = cultoFixoRepository;
     }
 
     // ===== MINISTÉRIOS DO USUÁRIO =====
@@ -354,6 +364,116 @@ public class MeuMinisterioService {
     public EscalaDataDTO adicionarData(Long escalaId, EscalaDataDTO dto, Usuario usuario) {
         validarLiderDaEscala(usuario, escalaId);
         return escalaService.adicionarData(escalaId, dto);
+    }
+
+    /**
+     * Cultos fixos ativos disponíveis para o líder montar a escala.
+     * Pastores veem todos; demais precisam ser líder de algum ministério.
+     */
+    @Transactional(readOnly = true)
+    public List<com.sg.config.dto.CultoFixoResponseDTO> listarCultosFixosAtivos(Usuario usuario) {
+        if (!isAcessoAmpliado(usuario)) {
+            Long membroId = membroDoUsuario(usuario).map(Membro::getId).orElse(null);
+            if (membroId == null) {
+                throw new BusinessException("Acesso negado: usuário não é membro da igreja");
+            }
+            boolean ehLider = ministerioMembroRepository.findAll().stream()
+                    .anyMatch(mm -> mm.getMembro() != null
+                            && membroId.equals(mm.getMembro().getId())
+                            && mm.getPapel() == PapelMinisterio.LIDER);
+            if (!ehLider) {
+                throw new BusinessException("Acesso negado: apenas líderes de ministério podem gerar datas");
+            }
+        }
+
+        return cultoFixoRepository.findByAtivoTrueOrderByDiaSemanaAscHorarioAsc().stream()
+                .map(com.sg.config.dto.CultoFixoResponseDTO::fromEntity)
+                .toList();
+    }
+
+    /**
+     * Prévia da geração automática de datas a partir dos cultos fixos da igreja.
+     * Não grava nada: apenas devolve as datas calculadas e quais já existem.
+     */
+    @Transactional(readOnly = true)
+    public PreviaDatasResponseDTO previaDatas(Long escalaId, GerarDatasRequestDTO dto, Usuario usuario) {
+        validarLiderDaEscala(usuario, escalaId);
+        return calcularDatas(escalaId, dto, false);
+    }
+
+    /**
+     * Gera as datas na escala a partir dos cultos fixos, ignorando as que já existem.
+     */
+    @Transactional
+    public PreviaDatasResponseDTO gerarDatas(Long escalaId, GerarDatasRequestDTO dto, Usuario usuario) {
+        validarLiderDaEscala(usuario, escalaId);
+        return calcularDatas(escalaId, dto, true);
+    }
+
+    private PreviaDatasResponseDTO calcularDatas(Long escalaId, GerarDatasRequestDTO dto, boolean persistir) {
+        Escala escala = escalaRepository.findById(escalaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Escala", escalaId));
+
+        if (!escala.isAberta()) {
+            throw new BusinessException("Escala fechada não pode receber novas datas. Reabra a escala primeiro.");
+        }
+        if (dto.inicio().isAfter(dto.fim())) {
+            throw new BusinessException("A data inicial não pode ser posterior à data final.");
+        }
+        if (dto.fim().isAfter(dto.inicio().plusMonths(12))) {
+            throw new BusinessException("O intervalo máximo para geração é de 12 meses.");
+        }
+
+        List<CultoFixo> cultos = cultoFixoRepository.findAllById(dto.cultoFixoIds());
+        if (cultos.isEmpty()) {
+            throw new BusinessException("Selecione ao menos um culto fixo ativo.");
+        }
+        for (CultoFixo culto : cultos) {
+            if (!Boolean.TRUE.equals(culto.getAtivo())) {
+                throw new BusinessException("O culto '" + culto.getNome() + "' está desativado.");
+            }
+        }
+
+        Set<String> existentes = escalaDataRepository.findByEscalaIdOrderByDataAscHorarioAsc(escalaId).stream()
+                .map(d -> d.getData() + "|" + d.getHorario())
+                .collect(Collectors.toSet());
+
+        List<PreviaDatasResponseDTO.DataGeradaDTO> geradas = new ArrayList<>();
+        int novas = 0;
+        int repetidas = 0;
+
+        for (CultoFixo culto : cultos) {
+            LocalDate data = dto.inicio();
+            while (!data.isAfter(dto.fim())) {
+                if (DiaSemana.fromDayOfWeek(data.getDayOfWeek()) == culto.getDiaSemana()) {
+                    boolean jaExiste = existentes.contains(data + "|" + culto.getHorario());
+                    if (jaExiste) {
+                        repetidas++;
+                    } else {
+                        novas++;
+                        if (persistir) {
+                            escalaDataRepository.save(EscalaData.builder()
+                                    .escala(escala)
+                                    .nomeEvento(culto.getNome())
+                                    .data(data)
+                                    .horario(culto.getHorario())
+                                    .local(culto.getLocal())
+                                    .build());
+                            existentes.add(data + "|" + culto.getHorario());
+                        }
+                    }
+                    geradas.add(new PreviaDatasResponseDTO.DataGeradaDTO(
+                            culto.getId(), culto.getNome(), data, culto.getDiaSemana(),
+                            culto.getHorario(), culto.getLocal(), jaExiste));
+                }
+                data = data.plusDays(1);
+            }
+        }
+
+        geradas.sort(Comparator.comparing(PreviaDatasResponseDTO.DataGeradaDTO::data)
+                .thenComparing(PreviaDatasResponseDTO.DataGeradaDTO::horario));
+
+        return new PreviaDatasResponseDTO(geradas, geradas.size(), novas, repetidas);
     }
 
     /** Remove data da escala (líder do ministério/pastor). */

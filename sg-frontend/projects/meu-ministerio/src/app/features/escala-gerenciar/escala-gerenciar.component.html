@@ -117,6 +117,71 @@
 
     <!-- Nova data -->
     <div class="mm-card">
+      <div class="mm-card-title mb-2"><i class="bi bi-magic me-1"></i> Gerar datas automaticamente</div>
+      <div class="mm-section-sub mb-2">
+        Usa os cultos fixos cadastrados na igreja. As datas que já existem são ignoradas.
+      </div>
+
+      <button class="btn btn-outline-primary w-100 mb-2" (click)="abrirGeracao()">
+        <i class="bi" [ngClass]="mostrarGeracao ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+        {{ mostrarGeracao ? 'Ocultar' : 'Abrir geração automática' }}
+      </button>
+
+      <div *ngIf="mostrarGeracao">
+        <div *ngIf="carregandoCultos" class="text-center py-2">
+          <div class="spinner"></div>
+        </div>
+
+        <div *ngIf="!carregandoCultos && cultosFixos.length === 0" class="mm-empty mb-2">
+          Nenhum culto fixo cadastrado. Peça ao pastor para configurar em Igrejas &gt; Cultos fixos.
+        </div>
+
+        <div *ngIf="!carregandoCultos && cultosFixos.length > 0">
+          <div class="mb-2">
+            <label class="form-label">Cultos</label>
+            <div class="d-flex flex-column gap-1">
+              <label class="d-flex align-items-center gap-2" *ngFor="let c of cultosFixos">
+                <input type="checkbox" [checked]="cultoMarcado(c.id)" (change)="alternarCulto(c.id)">
+                <span>{{ c.nome }} — {{ rotuloDia(c.diaSemana) }} {{ c.horario?.substring(0,5) }}</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label">De</label>
+              <input class="form-control" type="date" [(ngModel)]="geracaoInicio">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Até</label>
+              <input class="form-control" type="date" [(ngModel)]="geracaoFim">
+            </div>
+          </div>
+
+          <button class="btn btn-outline-secondary w-100 mb-2" (click)="previaDatas()" [disabled]="gerandoDatas">
+            <i class="bi bi-search me-1"></i> Ver prévia
+          </button>
+
+          <div *ngIf="previa" class="mm-previa mb-2">
+            <div class="fw-semibold mb-1">
+              {{ previa.total }} data(s): {{ previa.totalNovas }} nova(s), {{ previa.totalExistentes }} já existente(s)
+            </div>
+            <div class="mm-previa-lista">
+              <div *ngFor="let d of previa.datas" class="mm-previa-item" [class.existe]="d.jaExiste">
+                {{ d.data }} — {{ rotuloDia(d.diaSemana) }} {{ d.horario?.substring(0,5) }} — {{ d.nomeEvento }}
+                <span *ngIf="d.jaExiste" class="badge badge-secondary ms-1">já existe</span>
+              </div>
+            </div>
+            <button class="btn btn-primary w-100 mt-2" (click)="confirmarGeracao()"
+                    [disabled]="gerandoDatas || previa.totalNovas === 0">
+              <i class="bi bi-check-lg me-1"></i> Criar {{ previa.totalNovas }} data(s)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mm-card mb-3">
       <div class="mm-card-title mb-2"><i class="bi bi-calendar-plus me-1"></i> Adicionar data</div>
       <div class="row g-2">
         <div class="col-12">

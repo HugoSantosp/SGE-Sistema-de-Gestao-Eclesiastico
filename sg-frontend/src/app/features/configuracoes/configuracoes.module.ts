@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { SharedModule } from '../../shared/shared.module';
 import { GenericListComponent } from '../../shared/generic-list/generic-list.component';
 import { GenericFormComponent } from '../../shared/generic-form/generic-form.component';
+import { CultosFixosComponent } from './cultos-fixos/cultos-fixos.component';
 
 const fields = [
   { name: 'nome', label: 'Nome', type: 'text', required: true },
@@ -13,22 +14,35 @@ const fields = [
 ];
 
 const routes: Routes = [
+  { path: '', redirectTo: 'informacoes', pathMatch: 'full' },
   {
-    path: '',
+    path: 'informacoes',
     component: GenericListComponent,
-    data: { title: 'Configurações', api: '/api/config', icon: 'bi-gear', columns: ['nome', 'valor'] }
+    data: {
+      title: 'Informações',
+      api: '/api/config',
+      icon: 'bi-gear',
+      columns: ['nome', 'valor']
+    }
   },
   {
-    path: 'novo',
+    path: 'informacoes/novo',
     component: GenericFormComponent,
-    data: { title: 'Configuração', api: '/api/config', fields }
+    data: { title: 'Informação', api: '/api/config', fields }
   },
   {
-    path: 'editar/:id',
+    path: 'informacoes/editar/:id',
     component: GenericFormComponent,
-    data: { title: 'Configuração', api: '/api/config', isEdit: true, fields }
+    data: { title: 'Informação', api: '/api/config', isEdit: true, fields }
+  },
+  {
+    path: 'cultos-fixos',
+    component: CultosFixosComponent
   }
 ];
 
-@NgModule({ declarations: [], imports: [CommonModule, RouterModule.forChild(routes), FormsModule, SharedModule] })
+@NgModule({
+  declarations: [CultosFixosComponent],
+  imports: [CommonModule, RouterModule.forChild(routes), FormsModule, SharedModule]
+})
 export class ConfiguracoesModule { }

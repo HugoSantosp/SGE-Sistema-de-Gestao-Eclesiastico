@@ -195,8 +195,41 @@ export interface DesignacaoRequest {
   ordem?: number;
 }
 
-export interface MembroSimple {
+/** Culto recorrente cadastrado na igreja (SGE-Administração). */
+export interface CultoFixo {
   id: number;
+  igrejaId: number;
+  nome: string;
+  diaSemana: string;
+  horario: string;
+  local: string;
+  ativo: boolean;
+}
+
+export interface GerarDatasRequest {
+  cultoFixoIds: number[];
+  inicio: string;
+  fim: string;
+}
+
+export interface DataGerada {
+  cultoFixoId: number;
+  nomeEvento: string;
+  data: string;
+  diaSemana: string;
+  horario: string;
+  local: string;
+  jaExiste: boolean;
+}
+
+export interface PreviaDatas {
+  datas: DataGerada[];
+  total: number;
+  totalNovas: number;
+  totalExistentes: number;
+}
+
+export interface MembroSimple {  id: number;
   nome: string;
   documento: string | null;
   telefone: string | null;

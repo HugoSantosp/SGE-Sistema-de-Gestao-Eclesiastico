@@ -196,6 +196,10 @@ export class GenericListComponent implements OnInit {
   }
 
   executarAcaoExtra(acao: any, item: any): void {
+    if (acao.link) {
+      this.router.navigate([acao.link.replace('{id}', item.id)]);
+      return;
+    }
     if (acao.confirm) {
       if (confirm(acao.confirm)) {
         this.executeAction(acao, item);

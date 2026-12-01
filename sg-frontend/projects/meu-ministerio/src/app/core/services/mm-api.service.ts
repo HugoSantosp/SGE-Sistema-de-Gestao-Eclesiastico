@@ -5,7 +5,7 @@ import {
   MinisterioDoUsuario, EscalaResponse, EscalaDetalhada,
   ConfirmarEscalaRequest, ConfirmacaoResponse, MembroMinisterio,
   EscalaDataDTO, DesignacaoRequest, MembroSimple, MusicaSimple, MusicaDTO,
-  EscalaConflito
+  EscalaConflito, CultoFixo, GerarDatasRequest, PreviaDatas
 } from '../models/mm.models';
 
 @Injectable({ providedIn: 'root' })
@@ -86,6 +86,21 @@ export class MmApiService {
 
   adicionarData(escalaId: number, data: EscalaDataDTO): Observable<EscalaDataDTO> {
     return this.http.post<EscalaDataDTO>(`${this.baseUrl}/escalas/${escalaId}/datas`, data);
+  }
+
+  /** Cultos fixos ativos cadastrados na igreja (usados para gerar datas). */
+  cultosFixos(): Observable<CultoFixo[]> {
+    return this.http.get<CultoFixo[]>(`${this.baseUrl}/cultos-fixos`);
+  }
+
+  /** Prévia das datas geradas pelos cultos fixos — não grava nada. */
+  previaDatas(escalaId: number, pedido: GerarDatasRequest): Observable<PreviaDatas> {
+    return this.http.post<PreviaDatas>(`${this.baseUrl}/escalas/${escalaId}/datas/previa`, pedido);
+  }
+
+  /** Gera as datas na escala, ignorando as que já existem. */
+  gerarDatas(escalaId: number, pedido: GerarDatasRequest): Observable<PreviaDatas> {
+    return this.http.post<PreviaDatas>(`${this.baseUrl}/escalas/${escalaId}/datas/gerar`, pedido);
   }
 
   removerData(escalaId: number, dataId: number): Observable<void> {

@@ -51,6 +51,7 @@ class MeuMinisterioServiceTest {
     @Mock private EscalaConflitoService escalaConflitoService;
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private PasswordEncoder passwordEncoder;
+    @Mock private com.sg.config.CultoFixoRepository cultoFixoRepository;
 
     private MeuMinisterioService service;
 
@@ -61,7 +62,7 @@ class MeuMinisterioServiceTest {
         service = new MeuMinisterioService(
                 ministerioRepository, ministerioMembroRepository, membroRepository,
                 escalaRepository, escalaDataRepository, confirmacaoRepository,
-                escalaService, escalaConflitoService, usuarioRepository, passwordEncoder);
+                escalaService, escalaConflitoService, usuarioRepository, passwordEncoder, cultoFixoRepository);
     }
 
     private Membro membro(Long id, String nome) {

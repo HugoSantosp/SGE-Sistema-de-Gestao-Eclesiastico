@@ -12,8 +12,10 @@ import com.sg.meuministerio.dto.AlterarPapelRequestDTO;
 import com.sg.meuministerio.dto.ConfirmarEscalaRequestDTO;
 import com.sg.meuministerio.dto.CriarEscalaRequestDTO;
 import com.sg.meuministerio.dto.EscalaUpdateRequestDTO;
+import com.sg.meuministerio.dto.GerarDatasRequestDTO;
 import com.sg.meuministerio.dto.MembroDisponivelDTO;
 import com.sg.meuministerio.dto.MembroMinisterioDTO;
+import com.sg.meuministerio.dto.PreviaDatasResponseDTO;
 import com.sg.meuministerio.dto.MinisterioDoUsuarioDTO;
 import com.sg.shared.exceptions.BusinessException;
 import com.sg.usuario.Usuario;
@@ -168,6 +170,30 @@ public class MeuMinisterioController {
             Authentication authentication) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(meuMinisterioService.adicionarData(escalaId, dto, usuarioLogado(authentication)));
+    }
+
+    @GetMapping("/cultos-fixos")
+    @Operation(summary = "Cultos fixos ativos para gerar datas da escala (líder/pastor)")
+    public ResponseEntity<List<com.sg.config.dto.CultoFixoResponseDTO>> cultosFixos(Authentication authentication) {
+        return ResponseEntity.ok(meuMinisterioService.listarCultosFixosAtivos(usuarioLogado(authentication)));
+    }
+
+    @PostMapping("/escalas/{escalaId}/datas/previa")
+    @Operation(summary = "Prévia das datas geradas a partir dos cultos fixos (não grava)")
+    public ResponseEntity<PreviaDatasResponseDTO> previaDatas(
+            @PathVariable Long escalaId,
+            @RequestBody @Valid GerarDatasRequestDTO dto,
+            Authentication authentication) {
+        return ResponseEntity.ok(meuMinisterioService.previaDatas(escalaId, dto, usuarioLogado(authentication)));
+    }
+
+    @PostMapping("/escalas/{escalaId}/datas/gerar")
+    @Operation(summary = "Gera as datas na escala a partir dos cultos fixos, ignorando as existentes")
+    public ResponseEntity<PreviaDatasResponseDTO> gerarDatas(
+            @PathVariable Long escalaId,
+            @RequestBody @Valid GerarDatasRequestDTO dto,
+            Authentication authentication) {
+        return ResponseEntity.ok(meuMinisterioService.gerarDatas(escalaId, dto, usuarioLogado(authentication)));
     }
 
     @DeleteMapping("/escalas/{escalaId}/datas/{dataId}")

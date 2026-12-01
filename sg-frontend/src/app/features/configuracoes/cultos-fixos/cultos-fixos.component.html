@@ -1,0 +1,110 @@
+<app-toast></app-toast>
+
+<div class="mb-3">
+  <button class="btn btn-sm btn-outline-secondary mb-2" (click)="voltar()">
+    <i class="bi bi-arrow-left"></i> Voltar para Configurações
+  </button>
+  <h4 class="fw-bold mb-1" style="color:var(--orange);">
+    <i class="bi bi-calendar-week me-2"></i>Cultos fixos
+  </h4>
+  <p class="mb-0" style="color:var(--text-secondary); font-size:0.875rem;">
+    Cultos recorrentes da igreja — usados pelo MeuMinistério para gerar as datas das escalas
+  </p>
+</div>
+
+<div class="card mb-4">
+  <h5 class="mb-3 fw-semibold">
+    <i class="bi" [ngClass]="editandoId ? 'bi-pencil-square' : 'bi-plus-circle'"></i>
+    {{ editandoId ? 'Editar culto fixo' : 'Novo culto fixo' }}
+  </h5>
+
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label" style="font-size:0.8rem;color:var(--text-secondary);">Nome</label>
+      <input type="text" class="form-control" maxlength="120" [(ngModel)]="form.nome"
+             placeholder="Culto de Ensino">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" style="font-size:0.8rem;color:var(--text-secondary);">Dia da semana</label>
+      <select class="form-select" [(ngModel)]="form.diaSemana">
+        <option *ngFor="let d of dias" [value]="d.valor">{{ d.label }}</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label" style="font-size:0.8rem;color:var(--text-secondary);">Horário</label>
+      <input type="time" class="form-control" [(ngModel)]="form.horario">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" style="font-size:0.8rem;color:var(--text-secondary);">Local</label>
+      <input type="text" class="form-control" maxlength="120" [(ngModel)]="form.local"
+             placeholder="Templo">
+    </div>
+  </div>
+
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn btn-primary" [disabled]="salvando" (click)="salvar()">
+      <i class="bi bi-check-lg"></i> {{ editandoId ? 'Salvar alteração' : 'Cadastrar' }}
+    </button>
+    <button class="btn btn-outline-secondary" *ngIf="editandoId" (click)="cancelarEdicao()">
+      Cancelar
+    </button>
+  </div>
+</div>
+
+<div *ngIf="loading" class="d-flex justify-content-center py-4"><div class="spinner"></div></div>
+
+<div *ngIf="!loading && erro" class="card text-center py-4">
+  <i class="bi bi-exclamation-triangle fs-3" style="color:#ef4444"></i>
+  <p class="mt-2 mb-0" style="color:var(--text-secondary);">{{ erro }}</p>
+</div>
+
+<div *ngIf="!loading && !erro" class="table-container">
+  <div class="table-header">
+    <h5 class="mb-0 fw-semibold"><i class="bi bi-list-ul me-2"></i>Cultos cadastrados</h5>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Nome</th>
+          <th>Dia</th>
+          <th>Horário</th>
+          <th>Local</th>
+          <th>Situação</th>
+          <th style="width:150px;">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of cultos">
+          <td class="fw-medium">{{ c.nome }}</td>
+          <td>{{ rotuloDia(c.diaSemana) }}</td>
+          <td>{{ hora(c.horario) }}</td>
+          <td>{{ c.local }}</td>
+          <td>
+            <span class="badge" [ngClass]="c.ativo ? 'badge-success' : 'badge-secondary'">
+              {{ c.ativo ? 'Ativo' : 'Inativo' }}
+            </span>
+          </td>
+          <td>
+            <button class="btn btn-sm btn-icon" title="Editar" (click)="editar(c)">
+              <i class="bi bi-pencil text-info"></i>
+            </button>
+            <button class="btn btn-sm btn-icon" [title]="c.ativo ? 'Desativar' : 'Ativar'"
+                    (click)="alternarAtivo(c)">
+              <i class="bi" [ngClass]="c.ativo ? 'bi-toggle-on text-success' : 'bi-toggle-off text-secondary'"></i>
+            </button>
+            <button class="btn btn-sm btn-icon" title="Excluir" (click)="excluir(c)">
+              <i class="bi bi-trash text-danger"></i>
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="cultos.length === 0">
+          <td colspan="6" class="text-center" style="color:var(--text-secondary);">
+            Nenhum culto fixo cadastrado. Cadastre quarta e domingo para agilizar as escalas.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

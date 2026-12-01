@@ -70,7 +70,14 @@ export class SidebarComponent implements OnInit {
     { label: 'Tarefas', icon: 'bi-check2-square', route: '/tarefas', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR', 'SECRETARIO'] },
     { label: 'Notificações', icon: 'bi-bell', route: '/notificacoes', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR', 'TESOUREIRO', 'SECRETARIO'] },
     { label: 'Relatórios', icon: 'bi-file-earmark-bar-graph', route: '/relatorios', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR', 'TESOUREIRO', 'SECRETARIO'] },
-    { label: 'Configurações', icon: 'bi-gear', route: '/configuracoes', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR'] },
+    {
+      label: 'Configurações', icon: 'bi-gear', expanded: false,
+      roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR'],
+      children: [
+        { label: 'Informações', icon: 'bi-info-circle', route: '/configuracoes/informacoes', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR'] },
+        { label: 'Cultos fixos', icon: 'bi-calendar-week', route: '/configuracoes/cultos-fixos', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR'] },
+      ]
+    },
   ];
 
   constructor(
