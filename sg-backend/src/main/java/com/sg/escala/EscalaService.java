@@ -214,6 +214,8 @@ public class EscalaService {
                     .nome(m.nome())
                     .artista(m.artista())
                     .link(m.link())
+                    .tom(m.tom())
+                    .observacao(m.observacao())
                     .ordem(m.ordem() != null ? m.ordem() : i)
                     .build());
         }
@@ -247,82 +249,14 @@ public class EscalaService {
                     .nome(m.nome())
                     .artista(m.artista())
                     .link(m.link())
+                    .tom(m.tom())
+                    .observacao(m.observacao())
                     .ordem(m.ordem() != null ? m.ordem() : i)
                     .build());
         }
     }
 
-    // ===== PÚBLICO (links com token) =====
-
-    @Transactional(readOnly = true)
-    public EscalaDetalhadaResponseDTO buscarPorTokenPublico(String token) {
-        var escala = escalaRepository.findByPublicTokenAndAbertaTrue(token)
-                .orElseThrow(() -> new ResourceNotFoundException("Escala não encontrada ou fechada"));
-
-        var datas = escalaDataRepository.findByEscalaIdOrderByDataAscHorarioAsc(escala.getId());
-        // Não expõe confirmações (nome/email/celular) no link público — privacidade
-        return EscalaDetalhadaResponseDTO.fromEntityPublica(escala, datas, Map.of(), Map.of());
-    }
-
-    @Transactional
-    public EscalaConfirmacaoResponseDTO confirmarDisponibilidade(String token, EscalaConfirmacaoRequestDTO dto) {
-        var escala = escalaRepository.findByPublicTokenAndAbertaTrue(token)
-                .orElseThrow(() -> new ResourceNotFoundException("Escala não encontrada ou fechada"));
-
-        // Tenta vincular a um membro existente (igreja única)
-        Membro membro = resolverMembro(dto.nome(), dto.email());
-
-        // Valida o choque de data + horário com outros ministérios antes de gravar
-        var datas = escalaDataRepository.findAllById(dto.dataIds());
-        if (membro != null) {
-            escalaConflitoService.validar(membro.getId(), escala, datas);
-        }
-
-        var confirmacao = EscalaConfirmacao.builder()
-                .escala(escala)
-                .membro(membro)
-                .nome(dto.nome())
-                .email(dto.email() != null ? dto.email() : null)
-                .celular(dto.celular() != null ? dto.celular() : (membro != null ? membro.getTelefone() : null))
-                .build();
-        confirmacao = confirmacaoRepository.save(confirmacao);
-
-        // Vincula as datas selecionadas
-        confirmacao.setDatas(datas);
-        confirmacaoRepository.save(confirmacao);
-
-        return EscalaConfirmacaoResponseDTO.fromEntity(confirmacao, dto.dataIds());
-    }
-
-    /**
-     * Resolve o membro da igreja a partir do nome/e-mail informados no link público.
-     *
-     * Ordem: nome exato (ignorando caixa) → nome contido → e-mail de usuário vinculado
-     * a um membro. O vínculo por nome contido pode casar com a pessoa errada quando há
-     * nomes parecidos, por isso o nome exato vem primeiro.
-     */
-    private Membro resolverMembro(String nome, String email) {
-        if (nome != null && !nome.isBlank()) {
-            String alvo = nome.trim();
-            List<Membro> encontrados = membroRepository.findByNomeContainingIgnoreCase(alvo);
-            Optional<Membro> exato = encontrados.stream()
-                    .filter(m -> m.getNome() != null && m.getNome().trim().equalsIgnoreCase(alvo))
-                    .findFirst();
-            if (exato.isPresent()) {
-                return exato.get();
-            }
-            if (!encontrados.isEmpty()) {
-                return encontrados.get(0);
-            }
-        }
-        if (email != null && !email.isBlank()) {
-            return usuarioRepository.findByEmail(email.trim())
-                    .map(Usuario::getIdPessoa)
-                    .flatMap(membroRepository::findById)
-                    .orElse(null);
-        }
-        return null;
-    }
+    // ===== PÚBLICO (link de resultado da escala montada) =====
 
     /**
      * Resolve o membro a partir de um usuário: primeiro pelo idPessoa e, se ausente,

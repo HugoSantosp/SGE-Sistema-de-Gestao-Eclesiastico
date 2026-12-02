@@ -4,7 +4,6 @@ import com.sg.escala.dto.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,23 +18,6 @@ public class EscalaPublicaController {
 
     public EscalaPublicaController(EscalaService escalaService) {
         this.escalaService = escalaService;
-    }
-
-    // ===== CONFIRMAÇÃO DE DISPONIBILIDADE =====
-
-    @GetMapping("/{token}")
-    @Operation(summary = "Visualizar escala pública com datas disponíveis para confirmação")
-    public ResponseEntity<EscalaDetalhadaResponseDTO> visualizarEscala(@PathVariable String token) {
-        return ResponseEntity.ok(escalaService.buscarPorTokenPublico(token));
-    }
-
-    @PostMapping("/{token}/confirmar")
-    @Operation(summary = "Confirmar disponibilidade para datas selecionadas")
-    public ResponseEntity<EscalaConfirmacaoResponseDTO> confirmar(
-            @PathVariable String token,
-            @RequestBody @Valid EscalaConfirmacaoRequestDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(escalaService.confirmarDisponibilidade(token, dto));
     }
 
     // ===== RESULTADO (escala montada) =====

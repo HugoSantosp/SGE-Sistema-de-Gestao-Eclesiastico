@@ -12,5 +12,7 @@ public interface EscalaDesignacaoRepository extends JpaRepository<EscalaDesignac
 
     List<EscalaDesignacao> findByEscalaDataEscalaId(Long escalaId);
 
+    List<EscalaDesignacao> findByConfirmacaoMembroIdAndInstrumento(Long membroId, String instrumento);
+
     void deleteByEscalaDataId(Long escalaDataId);
 }

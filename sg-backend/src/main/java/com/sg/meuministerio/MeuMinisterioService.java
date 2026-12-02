@@ -25,6 +25,8 @@ import com.sg.meuministerio.dto.MembroDisponivelDTO;
 import com.sg.meuministerio.dto.MembroMinisterioDTO;
 import com.sg.meuministerio.dto.MinisterioDoUsuarioDTO;
 import com.sg.meuministerio.dto.PreviaDatasResponseDTO;
+import com.sg.meuministerio.dto.RepertorioDetalheDTO;
+import com.sg.meuministerio.dto.RepertorioResumoDTO;
 import com.sg.ministerios.MinisterioMembro;
 import com.sg.ministerios.MinisterioMembroRepository;
 import com.sg.ministerios.MinisterioRepository;
@@ -76,8 +78,10 @@ public class MeuMinisterioService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final com.sg.config.CultoFixoRepository cultoFixoRepository;
+    private final com.sg.escala.EscalaDesignacaoRepository designacaoRepository;
 
     private static final String SENHA_TEMPORARIA = "12345678";
+    private static final String INSTRUMENTO_MINISTRO = "Ministro";
 
     public MeuMinisterioService(MinisterioRepository ministerioRepository,
                                 MinisterioMembroRepository ministerioMembroRepository,
@@ -89,7 +93,8 @@ public class MeuMinisterioService {
                                 EscalaConflitoService escalaConflitoService,
                                 UsuarioRepository usuarioRepository,
                                 PasswordEncoder passwordEncoder,
-                                com.sg.config.CultoFixoRepository cultoFixoRepository) {
+                                com.sg.config.CultoFixoRepository cultoFixoRepository,
+                                com.sg.escala.EscalaDesignacaoRepository designacaoRepository) {
         this.ministerioRepository = ministerioRepository;
         this.ministerioMembroRepository = ministerioMembroRepository;
         this.membroRepository = membroRepository;
@@ -101,6 +106,7 @@ public class MeuMinisterioService {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.cultoFixoRepository = cultoFixoRepository;
+        this.designacaoRepository = designacaoRepository;
     }
 
     // ===== MINISTÉRIOS DO USUÁRIO =====
@@ -495,6 +501,102 @@ public class MeuMinisterioService {
     public void salvarMusicas(Long escalaId, Long dataId, List<EscalaMusicaDTO> musicas, Usuario usuario) {
         validarLiderDaEscala(usuario, escalaId);
         escalaService.salvarMusicas(escalaId, dataId, musicas);
+    }
+
+    // ===== REPERTÓRIO DO MINISTRO DESIGNADO =====
+
+    /**
+     * Datas em que o usuário logado é o ministro designado.
+     * Independe de a escala estar aberta: o ministro do dia sempre vê o próprio repertório.
+     */
+    @Transactional(readOnly = true)
+    public List<RepertorioResumoDTO> listarRepertorios(Usuario usuario) {
+        if (isAcessoAmpliado(usuario)) {
+            return escalaDataRepository.findAll().stream()
+                    .sorted(Comparator.comparing(EscalaData::getData).thenComparing(EscalaData::getHorario))
+                    .map(this::toRepertorioResumo)
+                    .toList();
+        }
+
+        Long membroId = membroDoUsuario(usuario).map(Membro::getId).orElse(null);
+        if (membroId == null) return List.of();
+
+        return designacaoRepository
+                .findByConfirmacaoMembroIdAndInstrumento(membroId, INSTRUMENTO_MINISTRO).stream()
+                .map(com.sg.escala.EscalaDesignacao::getEscalaData)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .sorted(Comparator.comparing(EscalaData::getData).thenComparing(EscalaData::getHorario))
+                .map(this::toRepertorioResumo)
+                .toList();
+    }
+
+    /** Detalhe do repertório de uma data, restrito ao ministro designado (ou pastor). */
+    @Transactional(readOnly = true)
+    public RepertorioDetalheDTO buscarRepertorio(Long dataId, Usuario usuario) {
+        EscalaData data = validarMinistroDaData(usuario, dataId);
+        return new RepertorioDetalheDTO(
+                toRepertorioResumo(data),
+                escalaService.listarMusicas(dataId));
+    }
+
+    /** Salva o repertório de uma data, restrito ao ministro designado (ou pastor). */
+    @Transactional
+    public void salvarMusicasRepertorio(Long dataId, List<EscalaMusicaDTO> musicas, Usuario usuario) {
+        EscalaData data = validarMinistroDaData(usuario, dataId);
+        escalaService.salvarMusicas(data.getEscala().getId(), dataId, musicas);
+    }
+
+    /**
+     * Autoriza a alteração do repertório de uma data.
+     * Camada 1: exige designação com instrumento "Ministro" para o membro logado naquela data.
+     * Camada 2: exige vínculo com o ministério ao qual a escala pertence.
+     */
+    private EscalaData validarMinistroDaData(Usuario usuario, Long dataId) {
+        EscalaData data = escalaDataRepository.findById(dataId)
+                .orElseThrow(() -> new ResourceNotFoundException("Data da escala", dataId));
+
+        if (isAcessoAmpliado(usuario)) return data;
+
+        Long membroId = membroDoUsuario(usuario).map(Membro::getId).orElse(null);
+        if (membroId == null) {
+            throw new BusinessException("Acesso negado: usuário não é membro da igreja");
+        }
+
+        boolean ehMinistroDaData = designacaoRepository
+                .findByConfirmacaoMembroIdAndInstrumento(membroId, INSTRUMENTO_MINISTRO).stream()
+                .anyMatch(d -> d.getEscalaData() != null && dataId.equals(d.getEscalaData().getId()));
+        if (!ehMinistroDaData) {
+            throw new BusinessException(
+                    "Acesso negado: apenas o ministro designado para esta data pode alterar o repertório");
+        }
+
+        Long ministerioId = data.getEscala() != null ? data.getEscala().getMinisterioId() : null;
+        if (ministerioId != null
+                && !ministerioMembroRepository.existsByMinisterioIdAndMembroId(ministerioId, membroId)) {
+            throw new BusinessException("Acesso negado: usuário não participa do ministério desta escala");
+        }
+
+        return data;
+    }
+
+    private RepertorioResumoDTO toRepertorioResumo(EscalaData data) {
+        Escala escala = data.getEscala();
+        String ministerioNome = escala != null && escala.getMinisterioId() != null
+                ? ministerioRepository.findById(escala.getMinisterioId())
+                        .map(com.sg.ministerios.Ministerio::getNome).orElse(null)
+                : null;
+        return new RepertorioResumoDTO(
+                data.getId(),
+                escala != null ? escala.getId() : null,
+                escala != null ? escala.getTitulo() : null,
+                ministerioNome,
+                data.getNomeEvento(),
+                data.getData(),
+                data.getHorario(),
+                data.getLocal(),
+                escala != null && escala.isAberta(),
+                escalaService.listarMusicas(data.getId()).size());
     }
 
     /** Abre/fecha a escala para confirmações (líder do ministério/pastor). */

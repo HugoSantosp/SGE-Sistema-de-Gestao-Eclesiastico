@@ -8,6 +8,8 @@ public record EscalaMusicaDTO(
         @NotBlank String nome,
         String artista,
         String link,
+        String tom,
+        String observacao,
         Integer ordem
 ) {
     public static EscalaMusicaDTO fromEntity(EscalaMusica m) {
@@ -16,6 +18,8 @@ public record EscalaMusicaDTO(
                 m.getNome(),
                 m.getArtista(),
                 m.getLink(),
+                m.getTom(),
+                m.getObservacao(),
                 m.getOrdem()
         );
     }

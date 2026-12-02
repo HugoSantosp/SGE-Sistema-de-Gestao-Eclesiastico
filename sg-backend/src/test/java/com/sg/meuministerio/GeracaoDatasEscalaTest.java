@@ -60,6 +60,7 @@ class GeracaoDatasEscalaTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private CultoFixoRepository cultoFixoRepository;
+    @Mock private com.sg.escala.EscalaDesignacaoRepository designacaoRepository;
 
     private MeuMinisterioService service;
 
@@ -73,7 +74,7 @@ class GeracaoDatasEscalaTest {
                 ministerioRepository, ministerioMembroRepository, membroRepository,
                 escalaRepository, escalaDataRepository, confirmacaoRepository,
                 escalaService, escalaConflitoService, usuarioRepository, passwordEncoder,
-                cultoFixoRepository);
+                cultoFixoRepository, designacaoRepository);
     }
 
     private Usuario pastor() {

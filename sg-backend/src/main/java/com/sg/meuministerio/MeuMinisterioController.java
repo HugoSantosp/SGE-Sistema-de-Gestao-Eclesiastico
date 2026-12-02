@@ -285,4 +285,31 @@ public class MeuMinisterioController {
         meuMinisterioService.cancelarConfirmacao(escalaId, usuarioLogado(authentication));
         return ResponseEntity.noContent().build();
     }
+
+    // ===== REPERTÓRIO DO MINISTRO DESIGNADO (logado) =====
+
+    @GetMapping("/repertorios")
+    @Operation(summary = "Datas em que o usuário logado é o ministro designado")
+    public ResponseEntity<List<com.sg.meuministerio.dto.RepertorioResumoDTO>> listarRepertorios(
+            Authentication authentication) {
+        return ResponseEntity.ok(meuMinisterioService.listarRepertorios(usuarioLogado(authentication)));
+    }
+
+    @GetMapping("/repertorios/{dataId}")
+    @Operation(summary = "Repertório de uma data (ministro designado ou pastor)")
+    public ResponseEntity<com.sg.meuministerio.dto.RepertorioDetalheDTO> buscarRepertorio(
+            @PathVariable Long dataId,
+            Authentication authentication) {
+        return ResponseEntity.ok(meuMinisterioService.buscarRepertorio(dataId, usuarioLogado(authentication)));
+    }
+
+    @PostMapping("/repertorios/{dataId}/musicas")
+    @Operation(summary = "Salvar o repertório de uma data (ministro designado ou pastor)")
+    public ResponseEntity<Void> salvarMusicasRepertorio(
+            @PathVariable Long dataId,
+            @RequestBody @Valid List<EscalaMusicaDTO> musicas,
+            Authentication authentication) {
+        meuMinisterioService.salvarMusicasRepertorio(dataId, musicas, usuarioLogado(authentication));
+        return ResponseEntity.noContent().build();
+    }
 }

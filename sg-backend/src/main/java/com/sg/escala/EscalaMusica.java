@@ -31,6 +31,12 @@ public class EscalaMusica {
     @Column(length = 500)
     private String link;
 
+    @Column(length = 10)
+    private String tom;
+
+    @Column(length = 500)
+    private String observacao;
+
     @Column(nullable = false)
     @Builder.Default
     private Integer ordem = 0;

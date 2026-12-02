@@ -52,6 +52,7 @@ class MeuMinisterioServiceTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private com.sg.config.CultoFixoRepository cultoFixoRepository;
+    @Mock private com.sg.escala.EscalaDesignacaoRepository designacaoRepository;
 
     private MeuMinisterioService service;
 
@@ -62,7 +63,8 @@ class MeuMinisterioServiceTest {
         service = new MeuMinisterioService(
                 ministerioRepository, ministerioMembroRepository, membroRepository,
                 escalaRepository, escalaDataRepository, confirmacaoRepository,
-                escalaService, escalaConflitoService, usuarioRepository, passwordEncoder, cultoFixoRepository);
+                escalaService, escalaConflitoService, usuarioRepository, passwordEncoder, cultoFixoRepository,
+                designacaoRepository);
     }
 
     private Membro membro(Long id, String nome) {
@@ -147,5 +149,112 @@ class MeuMinisterioServiceTest {
 
         assertThrows(com.sg.shared.exceptions.ResourceNotFoundException.class,
                 () -> service.listarMembrosDisponiveis(MINISTERIO_ID, lider(10L)));
+    }
+
+    // ===== REPERTÓRIO DO MINISTRO DESIGNADO =====
+
+    private com.sg.escala.EscalaData dataDeEscala(Long dataId, Long escalaId, Long ministerioId) {
+        var escala = com.sg.escala.Escala.builder()
+                .id(escalaId).titulo("Culto").ministerioId(ministerioId).aberta(true).build();
+        return com.sg.escala.EscalaData.builder()
+                .id(dataId).escala(escala).nomeEvento("Culto de Celebração")
+                .data(java.time.LocalDate.of(2026, 12, 6))
+                .horario(java.time.LocalTime.of(18, 0)).local("Templo").build();
+    }
+
+    private com.sg.escala.EscalaDesignacao designacaoDeMinistro(Long membroId, com.sg.escala.EscalaData data) {
+        var confirmacao = com.sg.escala.EscalaConfirmacao.builder()
+                .id(99L).membro(membro(membroId, "Ministro")).nome("Ministro").build();
+        return com.sg.escala.EscalaDesignacao.builder()
+                .id(1L).escalaData(data).confirmacao(confirmacao).instrumento("Ministro").ordem(0).build();
+    }
+
+    @Test
+    @DisplayName("Ministro designado vê apenas as próprias datas")
+    void ministroVeApenasPropriasDatas() {
+        var data = dataDeEscala(50L, 5L, MINISTERIO_ID);
+        when(membroRepository.findById(20L)).thenReturn(Optional.of(membro(20L, "Ministro")));
+        when(designacaoRepository.findByConfirmacaoMembroIdAndInstrumento(20L, "Ministro"))
+                .thenReturn(List.of(designacaoDeMinistro(20L, data)));
+        when(escalaService.listarMusicas(50L)).thenReturn(List.of());
+
+        var lista = service.listarRepertorios(lider(20L));
+
+        assertEquals(1, lista.size());
+        assertEquals(50L, lista.get(0).dataId());
+        assertEquals("Culto de Celebração", lista.get(0).nomeEvento());
+    }
+
+    @Test
+    @DisplayName("Membro sem designação de ministro recebe lista vazia")
+    void membroSemDesignacaoNaoVeNada() {
+        when(membroRepository.findById(21L)).thenReturn(Optional.of(membro(21L, "Integrante")));
+        when(designacaoRepository.findByConfirmacaoMembroIdAndInstrumento(21L, "Ministro"))
+                .thenReturn(List.of());
+
+        assertTrue(service.listarRepertorios(lider(21L)).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Ministro grava o repertório da própria data")
+    void ministroGravaPropriaData() {
+        var data = dataDeEscala(50L, 5L, MINISTERIO_ID);
+        when(escalaDataRepository.findById(50L)).thenReturn(Optional.of(data));
+        when(membroRepository.findById(20L)).thenReturn(Optional.of(membro(20L, "Ministro")));
+        when(designacaoRepository.findByConfirmacaoMembroIdAndInstrumento(20L, "Ministro"))
+                .thenReturn(List.of(designacaoDeMinistro(20L, data)));
+        when(ministerioMembroRepository.existsByMinisterioIdAndMembroId(MINISTERIO_ID, 20L)).thenReturn(true);
+
+        service.salvarMusicasRepertorio(50L, List.of(), lider(20L));
+
+        org.mockito.Mockito.verify(escalaService).salvarMusicas(5L, 50L, List.of());
+    }
+
+    @Test
+    @DisplayName("Ministro de outra data não altera o repertório alheio")
+    void ministroNaoAlteraDataDeOutro() {
+        var dataDoOutro = dataDeEscala(51L, 5L, MINISTERIO_ID);
+        when(escalaDataRepository.findById(51L)).thenReturn(Optional.of(dataDoOutro));
+        when(membroRepository.findById(20L)).thenReturn(Optional.of(membro(20L, "Ministro")));
+        when(designacaoRepository.findByConfirmacaoMembroIdAndInstrumento(20L, "Ministro"))
+                .thenReturn(List.of(designacaoDeMinistro(20L, dataDeEscala(50L, 5L, MINISTERIO_ID))));
+
+        BusinessException erro = assertThrows(BusinessException.class,
+                () -> service.salvarMusicasRepertorio(51L, List.of(), lider(20L)));
+
+        assertTrue(erro.getMessage().contains("ministro designado"));
+        org.mockito.Mockito.verify(escalaService, org.mockito.Mockito.never())
+                .salvarMusicas(org.mockito.ArgumentMatchers.anyLong(),
+                        org.mockito.ArgumentMatchers.anyLong(),
+                        org.mockito.ArgumentMatchers.anyList());
+    }
+
+    @Test
+    @DisplayName("Membro de outro ministério não altera o repertório")
+    void membroDeOutroMinisterioNaoAltera() {
+        var data = dataDeEscala(50L, 5L, MINISTERIO_ID);
+        when(escalaDataRepository.findById(50L)).thenReturn(Optional.of(data));
+        when(membroRepository.findById(22L)).thenReturn(Optional.of(membro(22L, "Visitante")));
+        when(designacaoRepository.findByConfirmacaoMembroIdAndInstrumento(22L, "Ministro"))
+                .thenReturn(List.of(designacaoDeMinistro(22L, data)));
+        when(ministerioMembroRepository.existsByMinisterioIdAndMembroId(MINISTERIO_ID, 22L)).thenReturn(false);
+
+        BusinessException erro = assertThrows(BusinessException.class,
+                () -> service.salvarMusicasRepertorio(50L, List.of(), lider(22L)));
+
+        assertTrue(erro.getMessage().contains("não participa do ministério"));
+    }
+
+    @Test
+    @DisplayName("Pastor acessa o repertório de qualquer data")
+    void pastorAcessaQualquerData() {
+        var data = dataDeEscala(50L, 5L, MINISTERIO_ID);
+        when(escalaDataRepository.findById(50L)).thenReturn(Optional.of(data));
+        when(escalaService.listarMusicas(50L)).thenReturn(List.of());
+        var pastor = Usuario.builder().id(9L).nivel(NivelAcesso.PASTOR_PRESIDENTE).build();
+
+        var detalhe = service.buscarRepertorio(50L, pastor);
+
+        assertEquals(50L, detalhe.resumo().dataId());
     }
 }

@@ -9,8 +9,6 @@ import java.util.Optional;
 @Repository
 public interface EscalaRepository extends JpaRepository<Escala, Long> {
 
-    Optional<Escala> findByPublicTokenAndAbertaTrue(String publicToken);
-
     Optional<Escala> findByResultadoToken(String resultadoToken);
 
     Optional<Escala> findByPublicToken(String publicToken);
