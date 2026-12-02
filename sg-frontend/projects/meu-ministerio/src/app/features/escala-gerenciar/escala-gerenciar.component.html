@@ -268,12 +268,23 @@
       <!-- Repertório -->
       <hr class="my-3">
       <small class="text-muted fw-semibold"><i class="bi bi-music-note me-1"></i>Repertório</small>
-      <div *ngFor="let m of musicas[data.id] || []; let i = index" class="mm-mus-row">
-        <button class="btn btn-sm btn-icon text-danger" (click)="removerMusica(data.id, i)" title="Remover">
-          <i class="bi bi-x-circle"></i>
-        </button>
-        <input class="form-control form-control-sm" type="text" placeholder="Música" [(ngModel)]="m.nome">
-        <input class="form-control form-control-sm" type="text" placeholder="Artista" [(ngModel)]="m.artista">
+      <div *ngFor="let m of musicas[data.id] || []; let i = index" class="mm-mus-item">
+        <div class="mm-mus-row">
+          <button class="btn btn-sm btn-icon text-danger" (click)="removerMusica(data.id, i)" title="Remover">
+            <i class="bi bi-x-circle"></i>
+          </button>
+          <input class="form-control form-control-sm" type="text" placeholder="Música" [(ngModel)]="m.nome">
+          <input class="form-control form-control-sm" type="text" placeholder="Artista" [(ngModel)]="m.artista">
+          <select class="form-select form-select-sm" [(ngModel)]="m.tom" title="Tom">
+            <option [ngValue]="undefined">Tom</option>
+            <option *ngFor="let t of tons" [value]="t">{{ t }}</option>
+          </select>
+        </div>
+        <div class="mm-mus-row mm-mus-row-2">
+          <span></span>
+          <input class="form-control form-control-sm" type="url" placeholder="Link da versão" [(ngModel)]="m.link">
+          <input class="form-control form-control-sm" type="text" placeholder="Observação" [(ngModel)]="m.observacao">
+        </div>
       </div>
       <div class="d-flex gap-2 mt-2">
         <button class="btn btn-sm btn-outline-primary" (click)="adicionarMusica(data.id)">

@@ -62,11 +62,19 @@ export class EscalaPublicaMinistroComponent implements OnInit {
     this.sucesso = false;
   }
 
+  readonly tons = [
+    'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B',
+    'Cm', 'C#m', 'Dm', 'D#m', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'A#m', 'Bm'
+  ];
+
   adicionarMusica(dataId: number): void {
     if (!this.musicasEditando[dataId]) {
       this.musicasEditando[dataId] = [];
     }
-    this.musicasEditando[dataId].push({ nome: '', artista: '', link: '', ordem: this.musicasEditando[dataId].length });
+    this.musicasEditando[dataId].push({
+      nome: '', artista: '', link: '', tom: undefined, observacao: '',
+      ordem: this.musicasEditando[dataId].length
+    });
   }
 
   removerMusica(dataId: number, index: number): void {

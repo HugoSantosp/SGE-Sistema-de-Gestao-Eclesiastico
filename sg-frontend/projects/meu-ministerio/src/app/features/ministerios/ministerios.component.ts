@@ -18,6 +18,10 @@ export class MinisteriosComponent implements OnInit {
   isPastor = false;
   /** Membro sem vínculo a nenhum ministério: não acessa nada além do aviso. */
   semVinculo = false;
+  /** Datas em que o usuário logado é o ministro designado (0 esconde o atalho). */
+  repertoriosCount = 0;
+  /** Seção de repertórios aberta inline, sem trocar de rota. */
+  mostrarRepertorios = false;
 
   /** Helper de template para rótulos de papel */
   papelLabel = papelMinisterioLabel;
@@ -46,12 +50,35 @@ export class MinisteriosComponent implements OnInit {
         this.liderados = this.isPastor ? lista : lista.filter(m => m.papel === 'LIDER');
         this.semVinculo = !this.isPastor && lista.length === 0;
         this.loading = false;
+        this.carregarRepertorios();
       },
       error: () => {
         this.error = 'Erro ao carregar seus ministérios';
         this.loading = false;
       }
     });
+  }
+
+  /**
+   * Conta as datas em que o usuário é o ministro designado.
+   * Falha aqui não bloqueia a tela: o atalho apenas não aparece.
+   */
+  carregarRepertorios(): void {
+    this.api.listarRepertorios().subscribe({
+      next: (lista) => { this.repertoriosCount = lista.length; },
+      error: () => { this.repertoriosCount = 0; }
+    });
+  }
+
+  /** Abre a seção de repertórios na própria tela (sem navegar para outra rota). */
+  abrirRepertorios(): void {
+    this.mostrarRepertorios = true;
+    setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 0);
+  }
+
+  fecharRepertorios(): void {
+    this.mostrarRepertorios = false;
+    setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 0);
   }
 
   abrirMinisterio(id: number): void {

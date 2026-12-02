@@ -335,9 +335,17 @@ export class EscalaGerenciarComponent implements OnInit {
 
   // ===== Músicas =====
 
+  readonly tons = [
+    'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B',
+    'Cm', 'C#m', 'Dm', 'D#m', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'A#m', 'Bm'
+  ];
+
   adicionarMusica(dataId: number): void {
     if (!this.musicas[dataId]) this.musicas[dataId] = [];
-    this.musicas[dataId].push({ nome: '', artista: '', link: '', ordem: this.musicas[dataId].length });
+    this.musicas[dataId].push({
+      nome: '', artista: '', link: '', tom: undefined, observacao: '',
+      ordem: this.musicas[dataId].length
+    });
   }
 
   removerMusica(dataId: number, index: number): void {

@@ -46,11 +46,6 @@
         <td>{{ formatDate(e.createdAt) }}</td>
         <td>
           <div class="d-flex gap-1 flex-wrap">
-            <!-- Copiar link público -->
-            <button class="btn btn-sm btn-icon" (click)="copiarLinkPublico(e.publicToken)"
-                    title="Copiar link público" style="color:#0d6efd;">
-              <i class="bi bi-share"></i>
-            </button>
             <!-- Toggle aberta/fechada -->
             <button class="btn btn-sm btn-icon" (click)="toggle(e.id)"
                     [title]="e.aberta ? 'Fechar escala' : 'Abrir escala'"

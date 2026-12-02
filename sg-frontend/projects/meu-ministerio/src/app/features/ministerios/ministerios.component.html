@@ -16,8 +16,10 @@
     </div>
   </div>
 
-  <div class="mm-section-title">Olá, {{ userName }} 👋</div>
-  <div class="mm-section-sub">Escolha um ministério para ver suas escalas</div>
+  <ng-container *ngIf="!mostrarRepertorios">
+    <div class="mm-section-title" id="mm-topo">Olá, {{ userName }} 👋</div>
+    <div class="mm-section-sub">Escolha um ministério para ver suas escalas</div>
+  </ng-container>
 
   <!-- Loading -->
   <div *ngIf="loading" class="mm-spinner">
@@ -31,64 +33,91 @@
     <button class="btn btn-sm btn-outline-primary ms-auto" (click)="carregar()">Tentar de novo</button>
   </div>
 
-  <!-- Seção: liderados (pastores veem todos os ministérios com acesso de gestão) -->
-  <ng-container *ngIf="!loading && liderados.length > 0">
-    <div class="mm-section-sub fw-semibold text-uppercase mt-3" style="font-size:0.72rem;color:var(--text-muted);">
-      <i class="bi bi-star me-1"></i> {{ isPastor ? 'Ministérios (gestão)' : 'Você lidera' }}
-    </div>
-    <div class="mm-card" *ngFor="let m of liderados" (click)="abrirMinisterio(m.id)">
+  <!-- Atalho: repertórios das datas em que o usuário é o ministro designado -->
+  <ng-container *ngIf="!loading && !mostrarRepertorios && repertoriosCount > 0">
+    <div class="mm-card mm-card-repertorio" (click)="abrirRepertorios()">
       <div class="d-flex align-items-center gap-3">
-        <div class="mm-min-avatar" [class.no-foto]="!m.foto">
-          <img *ngIf="m.foto" [src]="m.foto | uploadUrl" alt="">
-          <i *ngIf="!m.foto" class="bi bi-people"></i>
+        <div class="mm-min-avatar mm-rep-avatar">
+          <i class="bi bi-music-note-beamed"></i>
         </div>
         <div class="flex-grow-1">
-          <div class="mm-card-title">{{ m.nome }}</div>
-          <div class="mm-card-sub">{{ m.descricao || 'Ministério da ICERT' }}</div>
+          <div class="mm-card-title">Meus repertórios</div>
+          <div class="mm-card-sub">
+            {{ repertoriosCount }} {{ repertoriosCount === 1 ? 'data em que você é o ministro' : 'datas em que você é o ministro' }}
+          </div>
         </div>
-        <span class="badge badge-orange">{{ papelLabel(m.papel) || (isPastor ? 'Pastor' : 'Líder') }}</span>
+        <span class="badge badge-orange">{{ repertoriosCount }}</span>
         <i class="bi bi-chevron-right text-muted"></i>
-      </div>
-      <div class="mt-2">
-        <button class="btn btn-outline-primary btn-sm" (click)="gerenciarMinisterio(m.id); $event.stopPropagation()">
-          <i class="bi bi-gear me-1"></i> Gerenciar
-        </button>
       </div>
     </div>
   </ng-container>
 
-  <!-- Seção: demais ministérios (apenas para membros — pastores já viram todos acima) -->
-  <ng-container *ngIf="!loading && !isPastor">
-    <div class="mm-section-sub fw-semibold text-uppercase mt-3" style="font-size:0.72rem;color:var(--text-muted);">
-      <i class="bi bi-grid me-1"></i> Meus ministérios
-    </div>
+  <!-- Seção inline: repertórios na mesma tela, sem trocar de rota -->
+  <div id="mm-repertorios" class="mm-repertorios" *ngIf="mostrarRepertorios">
+    <app-repertorios (voltar)="fecharRepertorios()" (atualizado)="carregarRepertorios()"></app-repertorios>
+  </div>
 
-    <div class="mm-card" *ngFor="let m of ministerios" (click)="abrirMinisterio(m.id)">
-      <div class="d-flex align-items-center gap-3">
-        <div class="mm-min-avatar" [class.no-foto]="!m.foto">
-          <img *ngIf="m.foto" [src]="m.foto | uploadUrl" alt="">
-          <i *ngIf="!m.foto" class="bi bi-people"></i>
-        </div>
-        <div class="flex-grow-1">
-          <div class="mm-card-title">{{ m.nome }}</div>
-          <div class="mm-card-sub">{{ m.descricao || 'Ministério da ICERT' }}</div>
-        </div>
-        <span class="badge" [class.badge-orange]="m.papel === 'LIDER'" [class.badge-secondary]="m.papel !== 'LIDER'">
-          {{ papelLabel(m.papel) || 'Integrante' }}
-        </span>
-        <i class="bi bi-chevron-right text-muted"></i>
+  <!-- Lista de ministérios: escondida enquanto a seção de repertórios está aberta -->
+  <ng-container *ngIf="!mostrarRepertorios">
+    <!-- Seção: liderados (pastores veem todos os ministérios com acesso de gestão) -->
+    <ng-container *ngIf="!loading && liderados.length > 0">
+      <div class="mm-section-sub fw-semibold text-uppercase mt-3" style="font-size:0.72rem;color:var(--text-muted);">
+        <i class="bi bi-star me-1"></i> {{ isPastor ? 'Ministérios (gestão)' : 'Você lidera' }}
       </div>
-    </div>
+      <div class="mm-card" *ngFor="let m of liderados" (click)="abrirMinisterio(m.id)">
+        <div class="d-flex align-items-center gap-3">
+          <div class="mm-min-avatar" [class.no-foto]="!m.foto">
+            <img *ngIf="m.foto" [src]="m.foto | uploadUrl" alt="">
+            <i *ngIf="!m.foto" class="bi bi-people"></i>
+          </div>
+          <div class="flex-grow-1">
+            <div class="mm-card-title">{{ m.nome }}</div>
+            <div class="mm-card-sub">{{ m.descricao || 'Ministério da ICERT' }}</div>
+          </div>
+          <span class="badge badge-orange">{{ papelLabel(m.papel) || (isPastor ? 'Pastor' : 'Líder') }}</span>
+          <i class="bi bi-chevron-right text-muted"></i>
+        </div>
+        <div class="mt-2">
+          <button class="btn btn-outline-primary btn-sm" (click)="gerenciarMinisterio(m.id); $event.stopPropagation()">
+            <i class="bi bi-gear me-1"></i> Gerenciar
+          </button>
+        </div>
+      </div>
+    </ng-container>
 
-  </ng-container>
+    <!-- Seção: demais ministérios (apenas para membros — pastores já viram todos acima) -->
+    <ng-container *ngIf="!loading && !isPastor">
+      <div class="mm-section-sub fw-semibold text-uppercase mt-3" style="font-size:0.72rem;color:var(--text-muted);">
+        <i class="bi bi-grid me-1"></i> Meus ministérios
+      </div>
 
-  <!-- Empty (membros sem vínculo ou pastor sem ministérios cadastrados) -->
-  <ng-container *ngIf="!loading && ministerios.length === 0">
-    <div class="empty-state">
-      <i class="bi bi-people"></i>
-      <p *ngIf="isPastor">Nenhum ministério cadastrado ainda.<br>Cadastre ministérios no painel administrativo.</p>
-      <p *ngIf="!isPastor">Você ainda não participa de nenhum ministério.<br>Fale com o líder ou com a secretaria da igreja.</p>
-    </div>
+      <div class="mm-card" *ngFor="let m of ministerios" (click)="abrirMinisterio(m.id)">
+        <div class="d-flex align-items-center gap-3">
+          <div class="mm-min-avatar" [class.no-foto]="!m.foto">
+            <img *ngIf="m.foto" [src]="m.foto | uploadUrl" alt="">
+            <i *ngIf="!m.foto" class="bi bi-people"></i>
+          </div>
+          <div class="flex-grow-1">
+            <div class="mm-card-title">{{ m.nome }}</div>
+            <div class="mm-card-sub">{{ m.descricao || 'Ministério da ICERT' }}</div>
+          </div>
+          <span class="badge" [class.badge-orange]="m.papel === 'LIDER'" [class.badge-secondary]="m.papel !== 'LIDER'">
+            {{ papelLabel(m.papel) || 'Integrante' }}
+          </span>
+          <i class="bi bi-chevron-right text-muted"></i>
+        </div>
+      </div>
+
+    </ng-container>
+
+    <!-- Empty (membros sem vínculo ou pastor sem ministérios cadastrados) -->
+    <ng-container *ngIf="!loading && ministerios.length === 0">
+      <div class="empty-state">
+        <i class="bi bi-people"></i>
+        <p *ngIf="isPastor">Nenhum ministério cadastrado ainda.<br>Cadastre ministérios no painel administrativo.</p>
+        <p *ngIf="!isPastor">Você ainda não participa de nenhum ministério.<br>Fale com o líder ou com a secretaria da igreja.</p>
+      </div>
+    </ng-container>
   </ng-container>
 </div>
 

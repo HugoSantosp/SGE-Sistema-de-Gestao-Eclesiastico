@@ -93,16 +93,6 @@ export class EscalaListComponent implements OnInit {
     });
   }
 
-  copiarLinkPublico(token: string): void {
-    if (!token) return;
-    const link = ministerioUrl(`/escala/${token}`);
-    navigator.clipboard.writeText(link).then(() => {
-      alert('Link público copiado!');
-    }).catch(() => {
-      prompt('Link público da escala:', link);
-    });
-  }
-
   formatDate(dateStr: string): string {
     if (!dateStr) return '-';
     const d = new Date(dateStr);

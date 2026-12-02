@@ -86,8 +86,14 @@
               <tbody>
                 <tr *ngFor="let m of data.musicas">
                   <td style="width:30px;color:#f97316;font-weight:600;" class="p-1">{{ (m.ordem ?? 0) + 1 }}.</td>
-                  <td class="p-1 fw-medium" style="color:#1a1a2e;">{{ m.nome }}</td>
+                  <td class="p-1 fw-medium" style="color:#1a1a2e;">
+                    {{ m.nome }}
+                    <div *ngIf="m.observacao" class="small" style="color:#718096;">{{ m.observacao }}</div>
+                  </td>
                   <td class="p-1" style="color:#4a5568;" *ngIf="m.artista">{{ m.artista }}</td>
+                  <td class="p-1" *ngIf="m.tom">
+                    <span class="badge" style="background:rgba(249,115,22,0.1);color:#f97316;">{{ m.tom }}</span>
+                  </td>
                   <td class="p-1" *ngIf="m.link">
                     <a [href]="m.link" target="_blank" class="text-decoration-none" style="color:#0d6efd;">
                       <i class="bi bi-box-arrow-up-right"></i>
@@ -117,7 +123,9 @@
                   <th style="width:30px;">#</th>
                   <th>Música</th>
                   <th>Artista</th>
+                  <th style="width:90px;">Tom</th>
                   <th>Link</th>
+                  <th>Observação</th>
                   <th style="width:40px;"></th>
                 </tr>
               </thead>
@@ -133,8 +141,18 @@
                            placeholder="Artista">
                   </td>
                   <td>
+                    <select class="form-select form-select-sm" [(ngModel)]="m.tom">
+                      <option [ngValue]="undefined">—</option>
+                      <option *ngFor="let t of tons" [value]="t">{{ t }}</option>
+                    </select>
+                  </td>
+                  <td>
                     <input type="url" class="form-control form-control-sm" [(ngModel)]="m.link"
                            placeholder="https://youtube.com/...">
+                  </td>
+                  <td>
+                    <input type="text" class="form-control form-control-sm" [(ngModel)]="m.observacao"
+                           placeholder="Observação">
                   </td>
                   <td>
                     <button class="btn btn-sm btn-icon p-1" (click)="removerMusica(data.id, i)"

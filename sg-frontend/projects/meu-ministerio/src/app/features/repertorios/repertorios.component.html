@@ -1,0 +1,110 @@
+<!-- Seção inline: mesmo shell da tela principal, sem trocar de rota -->
+<div class="mm-section-title d-flex align-items-center gap-2">
+  <button type="button" class="mm-rep-back" (click)="fecharSecao()" title="Voltar">
+    <i class="bi bi-arrow-left"></i>
+  </button>
+  <span>Meus repertórios</span>
+  <button type="button" class="mm-rep-refresh ms-auto" (click)="carregar()" [disabled]="loading" title="Atualizar">
+    <i class="bi bi-arrow-clockwise"></i>
+  </button>
+</div>
+<div class="mm-section-sub">Datas em que você é o ministro designado</div>
+
+<div *ngIf="loading" class="mm-spinner">
+  <div class="spinner-border" role="status"></div>
+</div>
+
+<div *ngIf="!loading && error" class="alert alert-danger d-flex align-items-center gap-2">
+  <i class="bi bi-exclamation-triangle"></i>
+  <span>{{ error }}</span>
+  <button class="btn btn-sm btn-outline-primary ms-auto" (click)="carregar()">Tentar de novo</button>
+</div>
+
+<div *ngIf="!loading && !error && repertorios.length === 0" class="empty-state">
+  <i class="bi bi-music-note-list"></i>
+  <p>Você ainda não foi designado como ministro em nenhuma data.<br>
+    Quando o líder montar a escala e designar você como Ministro, a data aparece aqui.</p>
+</div>
+
+<ng-container *ngIf="!loading && !error && repertorios.length > 0">
+  <div class="mm-card" *ngFor="let r of repertorios" (click)="abrir(r)">
+    <div class="d-flex align-items-center gap-3">
+      <div class="mm-rep-icon">
+        <i class="bi bi-music-note-beamed"></i>
+      </div>
+      <div class="flex-grow-1">
+        <div class="mm-card-title">{{ r.nomeEvento }}</div>
+        <div class="mm-card-sub">
+          {{ diaSemana(r.data) }}, {{ formatarData(r.data) }} às {{ horario(r.horario) }}
+          <span *ngIf="r.local"> · {{ r.local }}</span>
+        </div>
+        <div class="mm-card-sub">{{ r.musicasCount }} música(s)</div>
+      </div>
+      <span class="badge" [class.badge-success]="r.escalaAberta" [class.badge-secondary]="!r.escalaAberta">
+        {{ r.escalaAberta ? 'Aberta' : 'Fechada' }}
+      </span>
+      <i class="bi bi-chevron-right text-muted"></i>
+    </div>
+  </div>
+</ng-container>
+
+<!-- Painel de edição -->
+<div class="mm-overlay" *ngIf="dataSelecionada" (click)="$event.stopPropagation()">
+  <div class="mm-modal">
+    <div class="d-flex justify-content-between align-items-start mb-2">
+      <div>
+        <h6 class="mb-0">{{ dataSelecionada.nomeEvento }}</h6>
+        <small class="text-muted">
+          {{ diaSemana(dataSelecionada.data) }}, {{ formatarData(dataSelecionada.data) }}
+          às {{ horario(dataSelecionada.horario) }}
+        </small>
+      </div>
+      <button class="btn btn-sm mm-rep-close" (click)="fechar()" title="Fechar">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <div *ngIf="carregandoDetalhe" class="text-center py-3">
+      <div class="spinner-border text-warning" role="status"></div>
+    </div>
+
+    <div *ngIf="!carregandoDetalhe">
+      <div *ngIf="erroDetalhe" class="alert alert-danger py-2">{{ erroDetalhe }}</div>
+      <div *ngIf="sucesso" class="alert alert-success py-2">{{ sucesso }}</div>
+
+      <div *ngIf="musicas.length === 0" class="text-center text-muted py-3">
+        Nenhuma música no repertório desta data.
+      </div>
+
+      <div *ngFor="let m of musicas; let i = index" class="mm-mus-block mb-2">
+        <div class="d-flex gap-2 align-items-center">
+          <span class="text-muted small">{{ i + 1 }}.</span>
+          <input class="form-control form-control-sm" [(ngModel)]="m.nome" placeholder="Música" maxlength="200">
+          <input class="form-control form-control-sm" [(ngModel)]="m.artista" placeholder="Artista" maxlength="200">
+          <select class="form-select form-select-sm mm-tom" [(ngModel)]="m.tom">
+            <option value="">Tom</option>
+            <option *ngFor="let t of tons" [value]="t">{{ t }}</option>
+          </select>
+          <button class="btn btn-sm mm-rep-close text-danger" (click)="remover(i)" title="Remover">
+            <i class="bi bi-trash"></i>
+          </button>
+        </div>
+        <div class="d-flex gap-2 mt-1">
+          <input class="form-control form-control-sm" [(ngModel)]="m.link" placeholder="Link da versão" maxlength="500">
+          <input class="form-control form-control-sm" [(ngModel)]="m.observacao" placeholder="Observação" maxlength="500">
+        </div>
+      </div>
+
+      <button class="btn btn-sm btn-outline-primary mt-1" (click)="adicionar()">
+        <i class="bi bi-plus-lg"></i> Adicionar música
+      </button>
+
+      <div class="d-flex justify-content-end gap-2 mt-3">
+        <button class="btn btn-outline-secondary" (click)="fechar()">Cancelar</button>
+        <button class="btn btn-primary" (click)="salvar()" [disabled]="salvando">
+          {{ salvando ? 'Salvando...' : 'Salvar repertório' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

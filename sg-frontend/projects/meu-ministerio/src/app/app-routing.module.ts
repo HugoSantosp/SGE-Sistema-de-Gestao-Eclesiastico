@@ -8,7 +8,6 @@ import { MinisterioLiderComponent } from './features/ministerio-lider/ministerio
 import { EscalasComponent } from './features/escalas/escalas.component';
 import { EscalaDetalheComponent } from './features/escala-detalhe/escala-detalhe.component';
 import { EscalaGerenciarComponent } from './features/escala-gerenciar/escala-gerenciar.component';
-import { EscalaPublicaConfirmacaoComponent } from './features/escala-publico/confirmacao/confirmacao.component';
 import { EscalaPublicaResultadoComponent } from './features/escala-publico/resultado/resultado.component';
 import { EscalaPublicaMinistroComponent } from './features/escala-publico/ministro/ministro.component';
 import { PerfilComponent } from './features/perfil/perfil.component';
@@ -20,7 +19,6 @@ const routes: Routes = [
   // Ordem: mais específica primeiro (Angular prioriza, mas evita pegadinhas)
   { path: 'escala/resultado/:token/ministro', component: EscalaPublicaMinistroComponent },
   { path: 'escala/resultado/:token', component: EscalaPublicaResultadoComponent },
-  { path: 'escala/:token', component: EscalaPublicaConfirmacaoComponent },
   {
     path: '',
     canActivate: [MmAuthGuard],
@@ -30,6 +28,8 @@ const routes: Routes = [
       { path: 'ministerios', component: MinisteriosComponent },
       { path: 'ministerios/:id/gerenciar', component: MinisterioLiderComponent },
       { path: 'escalas', component: EscalasComponent },
+      // Repertórios agora abrem inline na tela principal (sem rota própria no web)
+      { path: 'repertorios', redirectTo: 'ministerios', pathMatch: 'full' },
       { path: 'escalas/:id', component: EscalaDetalheComponent },
       { path: 'escalas/:id/gerenciar', component: EscalaGerenciarComponent }
     ]

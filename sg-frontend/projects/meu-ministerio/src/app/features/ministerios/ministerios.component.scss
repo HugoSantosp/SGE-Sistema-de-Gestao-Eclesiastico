@@ -22,3 +22,21 @@
   background: var(--bg-secondary);
   color: var(--text-muted);
 }
+
+/* Atalho de repertórios: destaque laranja para diferenciar dos ministérios */
+.mm-card-repertorio {
+  border-left: 4px solid var(--orange);
+  margin-bottom: 12px;
+}
+
+.mm-rep-avatar {
+  background: var(--orange);
+  color: #fff;
+}
+
+/* Seção inline de repertórios: respiro em relação ao card e à lista abaixo */
+.mm-repertorios {
+  margin: 8px 0 20px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-color);
+}

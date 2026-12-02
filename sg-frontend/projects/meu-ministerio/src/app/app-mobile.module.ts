@@ -15,9 +15,9 @@ import { TrocarSenhaComponent } from './features/trocar-senha/trocar-senha.compo
 import { MinisteriosComponent } from './features/ministerios/ministerios.component';
 import { MinisterioLiderComponent } from './features/ministerio-lider/ministerio-lider.component';
 import { EscalasComponent } from './features/escalas/escalas.component';
+import { RepertoriosComponent } from './features/repertorios/repertorios.component';
 import { EscalaDetalheComponent } from './features/escala-detalhe/escala-detalhe.component';
 import { EscalaGerenciarComponent } from './features/escala-gerenciar/escala-gerenciar.component';
-import { EscalaPublicaConfirmacaoComponent } from './features/escala-publico/confirmacao/confirmacao.component';
 import { EscalaPublicaResultadoComponent } from './features/escala-publico/resultado/resultado.component';
 import { EscalaPublicaMinistroComponent } from './features/escala-publico/ministro/ministro.component';
 import { PerfilComponent } from './features/perfil/perfil.component';
@@ -37,9 +37,9 @@ import { PerfilComponent } from './features/perfil/perfil.component';
     MinisteriosComponent,
     MinisterioLiderComponent,
     EscalasComponent,
+    RepertoriosComponent,
     EscalaDetalheComponent,
     EscalaGerenciarComponent,
-    EscalaPublicaConfirmacaoComponent,
     EscalaPublicaResultadoComponent,
     EscalaPublicaMinistroComponent,
     PerfilComponent

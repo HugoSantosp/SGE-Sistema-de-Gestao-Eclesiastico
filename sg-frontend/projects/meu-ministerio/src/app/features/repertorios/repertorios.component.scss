@@ -1,0 +1,79 @@
+/* Ícone do card de repertório: mesmo padrão dos cards de escala */
+.mm-rep-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--orange-light);
+  color: var(--orange);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+/* Botões discretos do cabeçalho da seção */
+.mm-rep-back,
+.mm-rep-refresh,
+.mm-rep-close {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 4px 6px;
+  border-radius: 8px;
+  line-height: 1;
+}
+
+.mm-rep-back:hover,
+.mm-rep-refresh:hover,
+.mm-rep-close:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.mm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, .45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1050;
+}
+
+.mm-modal {
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px;
+  width: 100%;
+  max-width: 760px;
+  max-height: 88vh;
+  overflow-y: auto;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .22);
+}
+
+.mm-tom {
+  max-width: 92px;
+}
+
+.mm-mus-block {
+  border: 1px solid #eef0f3;
+  border-radius: 10px;
+  padding: 8px;
+}
+
+@media (max-width: 576px) {
+  .mm-modal {
+    max-width: 100%;
+    padding: 14px;
+  }
+
+  .mm-mus-block .d-flex {
+    flex-wrap: wrap;
+  }
+
+  .mm-tom {
+    max-width: 100%;
+  }
+}

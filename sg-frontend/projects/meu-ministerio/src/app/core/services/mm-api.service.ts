@@ -5,7 +5,8 @@ import {
   MinisterioDoUsuario, EscalaResponse, EscalaDetalhada,
   ConfirmarEscalaRequest, ConfirmacaoResponse, MembroMinisterio,
   EscalaDataDTO, DesignacaoRequest, MembroSimple, MusicaSimple, MusicaDTO,
-  EscalaConflito, CultoFixo, GerarDatasRequest, PreviaDatas
+  EscalaConflito, CultoFixo, GerarDatasRequest, PreviaDatas,
+  RepertorioResumo, RepertorioDetalhe
 } from '../models/mm.models';
 
 @Injectable({ providedIn: 'root' })
@@ -166,5 +167,19 @@ export class MmApiService {
   /** Salva músicas do repertório via token público (ministro, sem JWT) */
   salvarMusicasPublico(token: string, dataId: number, musicas: MusicaDTO[]): Observable<void> {
     return this.http.post<void>(`/api/publico/escala/resultado/${token}/ministro/${dataId}`, musicas);
+  }
+
+  // ===== REPERTÓRIO DO MINISTRO DESIGNADO (logado) =====
+
+  listarRepertorios(): Observable<RepertorioResumo[]> {
+    return this.http.get<RepertorioResumo[]>('/api/meu-ministerio/repertorios');
+  }
+
+  buscarRepertorio(dataId: number): Observable<RepertorioDetalhe> {
+    return this.http.get<RepertorioDetalhe>(`/api/meu-ministerio/repertorios/${dataId}`);
+  }
+
+  salvarMusicasRepertorio(dataId: number, musicas: MusicaDTO[]): Observable<void> {
+    return this.http.post<void>(`/api/meu-ministerio/repertorios/${dataId}/musicas`, musicas);
   }
 }

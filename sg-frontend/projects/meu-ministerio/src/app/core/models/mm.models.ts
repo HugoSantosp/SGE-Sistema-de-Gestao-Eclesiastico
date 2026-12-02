@@ -134,6 +134,8 @@ export interface MusicaDTO {
   nome: string;
   artista?: string;
   link?: string;
+  tom?: string;
+  observacao?: string;
   ordem?: number;
 }
 
@@ -240,5 +242,26 @@ export interface MusicaSimple {
   nome: string;
   artista?: string;
   link?: string;
+  tom?: string;
+  observacao?: string;
   ordem?: number;
+}
+
+/** Data em que o usuário logado é o ministro designado. */
+export interface RepertorioResumo {
+  dataId: number;
+  escalaId: number | null;
+  escalaTitulo: string | null;
+  ministerioNome: string | null;
+  nomeEvento: string;
+  data: string;
+  horario: string;
+  local: string;
+  escalaAberta: boolean;
+  musicasCount: number;
+}
+
+export interface RepertorioDetalhe {
+  resumo: RepertorioResumo;
+  musicas: MusicaDTO[];
 }

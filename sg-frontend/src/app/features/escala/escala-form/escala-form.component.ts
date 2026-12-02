@@ -97,16 +97,6 @@ export class EscalaFormComponent implements OnInit {
     });
   }
 
-  copiarLinkPublico(): void {
-    if (!this.escala?.publicToken) return;
-    const link = ministerioUrl(`/escala/${this.escala.publicToken}`);
-    navigator.clipboard.writeText(link).then(() => {
-      alert('Link público copiado!');
-    }).catch(() => {
-      prompt('Link público da escala:', link);
-    });
-  }
-
   montarEscala(escalaId: number, dataId: number): void {
     this.router.navigate(['/escalas', escalaId, 'montar', dataId]);
   }
