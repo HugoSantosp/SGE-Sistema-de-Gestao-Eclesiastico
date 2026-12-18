@@ -190,7 +190,7 @@ public class MeuMinisterioService {
 
         // Pastores cadastrados antes da criação automática de membros não têm registro
         // em `membros` e por isso não apareceriam na lista. A reconciliação é idempotente.
-        usuarioService.reconciliarMembrosDosPastores();
+        usuarioService.reconciliarMembrosDosCargos();
 
         Set<Long> jaVinculados = ministerioMembroRepository.findByMinisterioId(ministerioId).stream()
                 .map(v -> v.getMembro().getId())

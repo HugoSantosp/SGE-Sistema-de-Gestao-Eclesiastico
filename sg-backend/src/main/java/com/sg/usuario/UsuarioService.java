@@ -78,6 +78,13 @@ public class UsuarioService implements UserDetailsService {
 
     private static final String SENHA_TEMPORARIA = "12345678";
 
+    /** Níveis que também são membros da igreja e por isso ganham registro em {@code membros}. */
+    private static final List<NivelAcesso> NIVEIS_COM_MEMBRO = List.of(
+            NivelAcesso.PASTOR_PRESIDENTE,
+            NivelAcesso.PASTOR_AUXILIAR,
+            NivelAcesso.TESOUREIRO,
+            NivelAcesso.SECRETARIO);
+
     /**
      * Impede dois usuários com o mesmo documento.
      *
@@ -184,7 +191,7 @@ public class UsuarioService implements UserDetailsService {
                 alterou = true;
             }
             Usuario salvo = alterou ? usuarioRepository.save(existente) : existente;
-            garantirMembroDoPastor(salvo);
+            garantirMembroDoCargo(salvo);
             return salvo;
         }
 
@@ -206,23 +213,25 @@ public class UsuarioService implements UserDetailsService {
                 .tokenVersion(0L)
                 .build();
         Usuario salvo = usuarioRepository.save(novo);
-        garantirMembroDoPastor(salvo);
+        garantirMembroDoCargo(salvo);
         return salvo;
     }
 
     /**
-     * Garante que pastores também existam na tabela de membros.
+     * Garante que quem tem cargo de acesso também exista na tabela de membros.
      *
-     * <p>O Meu Ministério vincula pessoas a ministérios e as designa em escalas pela
-     * tabela {@code membros}. Sem esse registro o pastor não aparece na lista de
-     * membros disponíveis nem consegue confirmar disponibilidade. O vínculo é feito
-     * pelo documento, a mesma chave canônica usada no restante do sistema.
+     * <p>Pastores, tesoureiros e secretários são membros da igreja com cargos
+     * diferentes. O Meu Ministério vincula pessoas a ministérios e as designa em
+     * escalas pela tabela {@code membros}; sem esse registro o usuário não aparece
+     * na lista de membros disponíveis nem consegue confirmar disponibilidade.
+     * O vínculo é feito pelo documento, a mesma chave canônica usada no restante
+     * do sistema. O cargo não é preenchido aqui: fica para quem administra o
+     * cadastro de membros.
      *
      * @return {@code true} quando um registro novo de membro foi criado
      */
-    private boolean garantirMembroDoPastor(Usuario usuario) {
-        if (usuario.getNivel() != NivelAcesso.PASTOR_PRESIDENTE
-                && usuario.getNivel() != NivelAcesso.PASTOR_AUXILIAR) {
+    private boolean garantirMembroDoCargo(Usuario usuario) {
+        if (!NIVEIS_COM_MEMBRO.contains(usuario.getNivel())) {
             return false;
         }
         String documento = usuario.getDocumento() == null ? "" : usuario.getDocumento().trim();
@@ -245,21 +254,41 @@ public class UsuarioService implements UserDetailsService {
     }
 
     /**
-     * Reconcilia pastores já cadastrados antes da criação automática de membros.
+     * Reconcilia usuários com cargo já cadastrados antes da criação automática de membros.
      *
-     * <p>Pastores antigos têm usuário, mas não têm registro em {@code membros}, então
-     * não aparecem na lista de membros disponíveis do Meu Ministério. Este método é
-     * idempotente: pode rodar quantas vezes for chamado sem duplicar registros.
+     * <p>Pastores, tesoureiros e secretários antigos têm usuário, mas não têm registro
+     * em {@code membros}, então não aparecem na lista de membros disponíveis do Meu
+     * Ministério. Este método é idempotente: pode rodar quantas vezes for chamado sem
+     * duplicar registros.
      *
      * @return quantidade de registros de membro criados nesta execução
      */
+    @Transactional
+    public int reconciliarMembrosDosCargos() {
+        List<Usuario> usuarios = usuarioRepository.findByNivelIn(NIVEIS_COM_MEMBRO);
+        int criados = 0;
+        for (Usuario usuario : usuarios) {
+            if (garantirMembroDoCargo(usuario)) {
+                criados++;
+            }
+        }
+        return criados;
+    }
+
+    /**
+     * Mantido para compatibilidade: reconcilia apenas pastores.
+     *
+     * @deprecated use {@link #reconciliarMembrosDosCargos()}, que cobre também
+     *             tesoureiros e secretários.
+     */
+    @Deprecated
     @Transactional
     public int reconciliarMembrosDosPastores() {
         List<Usuario> pastores = usuarioRepository.findByNivelIn(
                 List.of(NivelAcesso.PASTOR_PRESIDENTE, NivelAcesso.PASTOR_AUXILIAR));
         int criados = 0;
         for (Usuario pastor : pastores) {
-            if (garantirMembroDoPastor(pastor)) {
+            if (garantirMembroDoCargo(pastor)) {
                 criados++;
             }
         }

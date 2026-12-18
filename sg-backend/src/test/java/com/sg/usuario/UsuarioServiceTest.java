@@ -443,17 +443,41 @@ class UsuarioServiceTest {
     }
 
     @Test
-    @DisplayName("Tesoureiro não ganha registro em membros")
-    void tesoureiroNaoGanhaRegistroDeMembro() {
+    @DisplayName("Tesoureiro também ganha registro em membros, sem cargo")
+    void tesoureiroGanhaRegistroDeMembro() {
         when(usuarioRepository.findByEmail("tes@email.com")).thenReturn(Optional.empty());
         when(usuarioRepository.existsByDocumento("55566677788")).thenReturn(false);
         when(passwordEncoder.encode("12345678")).thenReturn("hash-temporario");
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(membroRepository.findByDocumentoIgnoreCase(anyString())).thenReturn(List.of());
+        when(membroRepository.save(any(Membro.class))).thenAnswer(inv -> inv.getArgument(0));
 
         usuarioService.criarParaCargo(
                 "Tesoureiro", "tes@email.com", "555.666.777-88", NivelAcesso.TESOUREIRO, 88L);
 
-        verify(membroRepository, never()).save(any(Membro.class));
+        ArgumentCaptor<Membro> captor = ArgumentCaptor.forClass(Membro.class);
+        verify(membroRepository).save(captor.capture());
+        assertEquals("Tesoureiro", captor.getValue().getNome());
+        assertNull(captor.getValue().getCargoId());
+    }
+
+    @Test
+    @DisplayName("Reconciliação cobre secretário e tesoureiro, não só pastores")
+    void reconciliacaoCobreSecretarioETesoureiro() {
+        Usuario secretario = Usuario.builder()
+                .id(30L).nome("Secretário Antigo").email("sec@email.com")
+                .documento("11122233344").nivel(NivelAcesso.SECRETARIO).build();
+        Usuario tesoureiro = Usuario.builder()
+                .id(31L).nome("Tesoureiro Antigo").email("tes@email.com")
+                .documento("55566677788").nivel(NivelAcesso.TESOUREIRO).build();
+        when(usuarioRepository.findByNivelIn(anyList())).thenReturn(List.of(secretario, tesoureiro));
+        when(membroRepository.findByDocumentoIgnoreCase(anyString())).thenReturn(List.of());
+        when(membroRepository.save(any(Membro.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        int criados = usuarioService.reconciliarMembrosDosCargos();
+
+        assertEquals(2, criados);
+        verify(membroRepository, times(2)).save(any(Membro.class));
     }
 
     @Test
