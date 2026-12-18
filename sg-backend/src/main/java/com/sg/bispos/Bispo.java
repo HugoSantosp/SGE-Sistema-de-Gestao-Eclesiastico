@@ -42,4 +42,12 @@ public class Bispo {
 
     @Column(name = "data_nasc")
     private LocalDate dataNasc;
+
+    /**
+     * Marca registros internos do sistema (ex.: Super ADM), que não representam
+     * um pastor real e por isso não aparecem na listagem de Pastores Sênior.
+     */
+    @Column(nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE")
+    @Builder.Default
+    private boolean sistema = false;
 }

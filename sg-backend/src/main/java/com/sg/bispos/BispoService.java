@@ -20,7 +20,7 @@ public class BispoService {
     }
 
     public List<Bispo> listarTodos() {
-        return bispoRepository.findAll();
+        return bispoRepository.findBySistemaFalse();
     }
 
     public Bispo buscarPorId(Long id) {
@@ -39,8 +39,10 @@ public class BispoService {
     }
 
     public Bispo atualizar(Long id, Bispo bispo) {
-        buscarPorId(id);
+        Bispo existente = buscarPorId(id);
         bispo.setId(id);
+        // Preserva a marcação de registro interno: o formulário não a envia.
+        bispo.setSistema(existente.isSistema());
         Bispo salvo = bispoRepository.save(bispo);
         usuarioService.criarParaCargo(salvo.getNome(), salvo.getEmail(), salvo.getDocumento(),
                 NivelAcesso.PASTOR_PRESIDENTE, salvo.getId());

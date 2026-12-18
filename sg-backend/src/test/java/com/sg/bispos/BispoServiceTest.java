@@ -35,8 +35,27 @@ class BispoServiceTest {
     }
 
     @Test void deveListarTodos() {
-        when(bispoRepository.findAll()).thenReturn(List.of(bispo));
+        when(bispoRepository.findBySistemaFalse()).thenReturn(List.of(bispo));
         assertEquals(1, bispoService.listarTodos().size());
+    }
+
+    @Test void naoListaRegistroInternoDoSistema() {
+        Bispo superAdm = Bispo.builder().id(9L).nome("Super ADM").email("admin@sge.com")
+                .sistema(true).build();
+        when(bispoRepository.findBySistemaFalse()).thenReturn(List.of(bispo));
+        List<Bispo> lista = bispoService.listarTodos();
+        assertEquals(1, lista.size());
+        assertFalse(lista.contains(superAdm));
+    }
+
+    @Test void atualizarPreservaMarcacaoDeSistema() {
+        Bispo superAdm = Bispo.builder().id(9L).nome("Super ADM").email("admin@sge.com")
+                .sistema(true).build();
+        Bispo editado = Bispo.builder().nome("Super ADM").email("admin@sge.com").build();
+        when(bispoRepository.findById(9L)).thenReturn(Optional.of(superAdm));
+        when(bispoRepository.save(any(Bispo.class))).thenAnswer(i -> i.getArgument(0));
+        Bispo result = bispoService.atualizar(9L, editado);
+        assertTrue(result.isSistema());
     }
 
     @Test void deveBuscarPorId() {
