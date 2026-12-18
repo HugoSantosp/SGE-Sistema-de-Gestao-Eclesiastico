@@ -22,6 +22,7 @@ import com.sg.shared.enums.StatusMembro;
 import com.sg.shared.enums.StatusTarefa;
 import com.sg.usuario.Usuario;
 import com.sg.usuario.UsuarioRepository;
+import com.sg.usuario.UsuarioService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -51,6 +52,7 @@ public class DataInitializer implements CommandLineRunner {
     private final ProfissionalRepository profissionalRepository;
     private final CargoRepository cargoRepository;
     private final BispoRepository bispoRepository;
+    private final UsuarioService usuarioService;
     private final PasswordEncoder passwordEncoder;
     private final Environment environment;
     private final JdbcTemplate jdbcTemplate;
@@ -70,6 +72,7 @@ public class DataInitializer implements CommandLineRunner {
                            ProfissionalRepository profissionalRepository,
                            CargoRepository cargoRepository,
                            BispoRepository bispoRepository,
+                           UsuarioService usuarioService,
                            PasswordEncoder passwordEncoder,
                            Environment environment,
                            JdbcTemplate jdbcTemplate) {
@@ -81,6 +84,7 @@ public class DataInitializer implements CommandLineRunner {
         this.profissionalRepository = profissionalRepository;
         this.cargoRepository = cargoRepository;
         this.bispoRepository = bispoRepository;
+        this.usuarioService = usuarioService;
         this.passwordEncoder = passwordEncoder;
         this.environment = environment;
         this.jdbcTemplate = jdbcTemplate;
@@ -131,6 +135,15 @@ public class DataInitializer implements CommandLineRunner {
         // Em banco novo (schema criado pelo Hibernate) esses registros não existem até este bootstrap.
         bootstrapDadosIniciais();
 
+        // Registros internos (Super ADM) não são liderança real: marca para saírem das listagens
+        marcarRegistrosDeSistema();
+
+        // Cargos com acesso também são membros da igreja: garante o registro em membros
+        int membrosCriados = usuarioService.reconciliarMembrosDosCargos();
+        if (membrosCriados > 0) {
+            log.info("Reconciliação: {} membro(s) criado(s) para cargos com acesso", membrosCriados);
+        }
+
         if (isProd) {
             log.info("Ambiente prod: seeds de dados de exemplo (ministérios, células, eventos, profissionais) desabilitados.");
         } else {
@@ -142,6 +155,24 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         log.info("DataInitializer concluído com sucesso");
+    }
+
+    /**
+     * Marca como registro de sistema as lideranças internas (Super ADM), que existem
+     * apenas para o primeiro acesso e não representam pastores reais.
+     *
+     * <p>Idempotente e roda a cada inicialização: corrige bancos em que a coluna
+     * {@code sistema} nasceu com o valor padrão {@code false}, sem precisar de SQL
+     * manual em cada ambiente.
+     */
+    private void marcarRegistrosDeSistema() {
+        bispoRepository.findByEmail("admin@sge.com").ifPresent(bispo -> {
+            if (!bispo.isSistema()) {
+                bispo.setSistema(true);
+                bispoRepository.save(bispo);
+                log.info("Registro de sistema marcado: bispo '{}'", bispo.getNome());
+            }
+        });
     }
 
     /**
@@ -161,7 +192,7 @@ public class DataInitializer implements CommandLineRunner {
                 Bispo bispo = bispoRepository.save(Bispo.builder()
                         .nome("Super ADM").email("admin@sge.com").documento("000.000.000-00")
                         .telefone("(21) 99999-9999").endereco("Endereço").foto("logo.png")
-                        .dataCad(LocalDate.now()).build());
+                        .dataCad(LocalDate.now()).sistema(true).build());
                 usuarioRepository.save(Usuario.builder()
                         .nome("Super ADM").documento("000.000.000-00").email("admin@sge.com")
                         .senha(passwordEncoder.encode(adminInitialPassword))
