@@ -743,7 +743,16 @@ public class MeuMinisterioService {
         if (documento != null && !documento.isBlank()) {
             return membroRepository.findByDocumentoIgnoreCase(documento.trim()).stream().findFirst();
         }
-        return Optional.empty();
+        // Cargo reconciliado sem documento: o vínculo cai para o nome, restrito a
+        // membros sem documento para não confundir homônimos cadastrados.
+        String nome = usuario.getNome() == null ? "" : usuario.getNome().trim();
+        if (nome.isEmpty()) {
+            return Optional.empty();
+        }
+        return membroRepository.findAll().stream()
+                .filter(m -> m.getDocumento() == null || m.getDocumento().isBlank())
+                .filter(m -> m.getNome() != null && m.getNome().trim().equalsIgnoreCase(nome))
+                .findFirst();
     }
 
     /**

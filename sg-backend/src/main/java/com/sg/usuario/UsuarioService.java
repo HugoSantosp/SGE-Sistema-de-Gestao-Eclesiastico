@@ -235,22 +235,42 @@ public class UsuarioService implements UserDetailsService {
             return false;
         }
         String documento = usuario.getDocumento() == null ? "" : usuario.getDocumento().trim();
-        if (documento.isEmpty()) {
-            return false;
-        }
-        Optional<Membro> existente = membroRepository.findByDocumentoIgnoreCase(documento).stream()
-                .findFirst()
-                .or(() -> membroRepository
-                        .findByDocumentoIgnoreCase(normalizarDocumento(documento)).stream()
-                        .findFirst());
+        Optional<Membro> existente = documento.isEmpty()
+                ? buscarMembroSemDocumentoPorNome(usuario.getNome())
+                : membroRepository.findByDocumentoIgnoreCase(documento).stream()
+                        .findFirst()
+                        .or(() -> membroRepository
+                                .findByDocumentoIgnoreCase(normalizarDocumento(documento)).stream()
+                                .findFirst());
         Membro membro = existente.orElseGet(() -> Membro.builder()
                 .situacao(StatusMembro.ATIVO)
                 .dataCad(LocalDate.now())
                 .build());
         membro.setNome(usuario.getNome());
-        membro.setDocumento(documento);
+        if (!documento.isEmpty()) {
+            membro.setDocumento(documento);
+        }
         membroRepository.save(membro);
         return existente.isEmpty();
+    }
+
+    /**
+     * Localiza membro sem documento pelo nome, para reconciliar cargos cadastrados
+     * antes de o documento existir no usuário.
+     *
+     * <p>A busca ignora maiúsculas e espaços nas pontas e considera apenas registros
+     * sem documento, para nunca fundir duas pessoas diferentes que tenham documento
+     * próprio. Quando o documento for preenchido depois, o vínculo passa a ser por ele.
+     */
+    private Optional<Membro> buscarMembroSemDocumentoPorNome(String nome) {
+        String alvo = nome == null ? "" : nome.trim();
+        if (alvo.isEmpty()) {
+            return Optional.empty();
+        }
+        return membroRepository.findAll().stream()
+                .filter(m -> m.getDocumento() == null || m.getDocumento().isBlank())
+                .filter(m -> m.getNome() != null && m.getNome().trim().equalsIgnoreCase(alvo))
+                .findFirst();
     }
 
     /**

@@ -10,6 +10,7 @@ import com.sg.presbiteros.PresbiteroRepository;
 import com.sg.secretarios.Secretario;
 import com.sg.secretarios.SecretarioRepository;
 import com.sg.shared.enums.NivelAcesso;
+import com.sg.shared.enums.StatusMembro;
 import com.sg.shared.exceptions.ResourceNotFoundException;
 import com.sg.tesoureiros.Tesoureiro;
 import com.sg.tesoureiros.TesoureiroRepository;
@@ -478,6 +479,43 @@ class UsuarioServiceTest {
 
         assertEquals(2, criados);
         verify(membroRepository, times(2)).save(any(Membro.class));
+    }
+
+    @Test
+    @DisplayName("Reconciliação cria membro para cargo sem documento")
+    void reconciliacaoCriaMembroSemDocumento() {
+        Usuario pastorSemDoc = Usuario.builder()
+                .id(40L).nome("Pastor Sem Documento").email("semd@email.com")
+                .nivel(NivelAcesso.PASTOR_AUXILIAR).build();
+        when(usuarioRepository.findByNivelIn(anyList())).thenReturn(List.of(pastorSemDoc));
+        when(membroRepository.findAll()).thenReturn(List.of());
+        when(membroRepository.save(any(Membro.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        int criados = usuarioService.reconciliarMembrosDosCargos();
+
+        assertEquals(1, criados);
+        ArgumentCaptor<Membro> captor = ArgumentCaptor.forClass(Membro.class);
+        verify(membroRepository).save(captor.capture());
+        assertEquals("Pastor Sem Documento", captor.getValue().getNome());
+        assertNull(captor.getValue().getDocumento());
+    }
+
+    @Test
+    @DisplayName("Reconciliação sem documento reaproveita membro de mesmo nome")
+    void reconciliacaoSemDocumentoReaproveitaMembroPorNome() {
+        Usuario pastorSemDoc = Usuario.builder()
+                .id(41L).nome("Pastor Sem Documento").email("semd2@email.com")
+                .nivel(NivelAcesso.PASTOR_AUXILIAR).build();
+        Membro existente = Membro.builder().id(90L).nome("pastor sem documento ")
+                .situacao(StatusMembro.ATIVO).build();
+        when(usuarioRepository.findByNivelIn(anyList())).thenReturn(List.of(pastorSemDoc));
+        when(membroRepository.findAll()).thenReturn(List.of(existente));
+        when(membroRepository.save(any(Membro.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        int criados = usuarioService.reconciliarMembrosDosCargos();
+
+        assertEquals(0, criados);
+        verify(membroRepository).save(any(Membro.class));
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.sg.membros;
 
 import com.sg.cargos.CargoService;
 import com.sg.shared.enums.StatusMembro;
+import com.sg.shared.exceptions.BusinessException;
 import com.sg.shared.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -125,7 +126,8 @@ class MembroServiceTest {
     @Test
     @DisplayName("Deve atualizar membro")
     void deveAtualizarMembro() {
-        Membro atualizado = Membro.builder().nome("Carlos Silva").situacao(StatusMembro.ATIVO).build();
+        Membro atualizado = Membro.builder().nome("Carlos Silva").documento("12345678900")
+                .situacao(StatusMembro.ATIVO).build();
 
         when(membroRepository.findById(1L)).thenReturn(Optional.of(membroAtivo));
         when(membroRepository.save(any(Membro.class))).thenAnswer(i -> i.getArgument(0));
@@ -134,6 +136,17 @@ class MembroServiceTest {
 
         assertEquals("Carlos Silva", result.getNome());
         assertEquals(1L, result.getId());
+    }
+
+    @Test
+    @DisplayName("Deve exigir documento ao atualizar membro")
+    void deveExigirDocumentoAoAtualizar() {
+        Membro semDocumento = Membro.builder().nome("Carlos Silva").situacao(StatusMembro.ATIVO).build();
+
+        when(membroRepository.findById(1L)).thenReturn(Optional.of(membroAtivo));
+
+        assertThrows(BusinessException.class, () -> membroService.atualizar(1L, semDocumento));
+        verify(membroRepository, never()).save(any(Membro.class));
     }
 
     @Test

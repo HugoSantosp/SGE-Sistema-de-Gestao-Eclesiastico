@@ -1,6 +1,7 @@
 package com.sg.membros;
 
 import com.sg.cargos.CargoService;
+import com.sg.shared.exceptions.BusinessException;
 import com.sg.shared.exceptions.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import java.time.LocalDate;
@@ -44,8 +45,20 @@ public class MembroService {
     public Membro atualizar(Long id, Membro membro) {
         buscarPorId(id);
         validarCargo(membro.getCargoId());
+        exigirDocumentoNaEdicao(membro);
         membro.setId(id);
         return membroRepository.save(membro);
+    }
+
+    /**
+     * Documento é opcional no cadastro, mas obrigatório a partir da primeira edição:
+     * é a chave que liga o membro ao usuário e aos cargos. Membros antigos criados
+     * pela reconciliação ficam sem documento até alguém editá-los.
+     */
+    private void exigirDocumentoNaEdicao(Membro membro) {
+        if (membro.getDocumento() == null || membro.getDocumento().isBlank()) {
+            throw new BusinessException("Informe o documento do membro para salvar a alteração.");
+        }
     }
 
     /**
