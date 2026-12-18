@@ -1,6 +1,7 @@
 package com.sg.secretarios;
 
 import com.sg.shared.exceptions.ResourceNotFoundException;
+import com.sg.usuario.UsuarioService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import static org.mockito.Mockito.*;
 class SecretarioServiceTest {
 
     @Mock private SecretarioRepository secretarioRepository;
+    @Mock private UsuarioService usuarioService;
     @InjectMocks private SecretarioService secretarioService;
 
     private Secretario secretario;

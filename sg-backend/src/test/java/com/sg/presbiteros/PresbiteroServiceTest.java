@@ -1,6 +1,7 @@
 package com.sg.presbiteros;
 
 import com.sg.shared.exceptions.ResourceNotFoundException;
+import com.sg.usuario.UsuarioService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import static org.mockito.Mockito.*;
 class PresbiteroServiceTest {
 
     @Mock private PresbiteroRepository presbiteroRepository;
+    @Mock private UsuarioService usuarioService;
     @InjectMocks private PresbiteroService presbiteroService;
 
     private Presbitero presbitero;

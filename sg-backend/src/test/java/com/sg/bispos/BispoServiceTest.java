@@ -1,6 +1,7 @@
 package com.sg.bispos;
 
 import com.sg.shared.exceptions.ResourceNotFoundException;
+import com.sg.usuario.UsuarioService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import static org.mockito.Mockito.*;
 class BispoServiceTest {
 
     @Mock private BispoRepository bispoRepository;
+    @Mock private UsuarioService usuarioService;
     @InjectMocks private BispoService bispoService;
 
     private Bispo bispo;

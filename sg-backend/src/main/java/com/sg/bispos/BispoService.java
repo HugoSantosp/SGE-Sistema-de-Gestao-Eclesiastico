@@ -1,9 +1,10 @@
 package com.sg.bispos;
 
 import com.sg.shared.exceptions.BusinessException;
+import com.sg.shared.enums.NivelAcesso;
 import com.sg.shared.exceptions.ResourceNotFoundException;
+import com.sg.usuario.UsuarioService;
 import org.springframework.stereotype.Service;
-
 import java.time.LocalDate;
 import java.util.List;
 
@@ -11,9 +12,11 @@ import java.util.List;
 public class BispoService {
 
     private final BispoRepository bispoRepository;
+    private final UsuarioService usuarioService;
 
-    public BispoService(BispoRepository bispoRepository) {
+    public BispoService(BispoRepository bispoRepository, UsuarioService usuarioService) {
         this.bispoRepository = bispoRepository;
+        this.usuarioService = usuarioService;
     }
 
     public List<Bispo> listarTodos() {
@@ -29,13 +32,19 @@ public class BispoService {
         if (bispo.getDataCad() == null) {
             bispo.setDataCad(LocalDate.now());
         }
-        return bispoRepository.save(bispo);
+        Bispo salvo = bispoRepository.save(bispo);
+        usuarioService.criarParaCargo(salvo.getNome(), salvo.getEmail(), salvo.getDocumento(),
+                NivelAcesso.PASTOR_PRESIDENTE, salvo.getId());
+        return salvo;
     }
 
     public Bispo atualizar(Long id, Bispo bispo) {
         buscarPorId(id);
         bispo.setId(id);
-        return bispoRepository.save(bispo);
+        Bispo salvo = bispoRepository.save(bispo);
+        usuarioService.criarParaCargo(salvo.getNome(), salvo.getEmail(), salvo.getDocumento(),
+                NivelAcesso.PASTOR_PRESIDENTE, salvo.getId());
+        return salvo;
     }
 
     public void deletar(Long id) {

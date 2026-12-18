@@ -307,4 +307,169 @@ class UsuarioServiceTest {
         assertThrows(ResourceNotFoundException.class, () -> usuarioService.deletar(99L));
         verify(usuarioRepository, never()).deleteById(anyLong());
     }
+
+    // ===== criarParaCargo =====
+
+    @Test
+    @DisplayName("Deve criar usuário com senha temporária ao cadastrar um cargo novo")
+    void deveCriarUsuarioComSenhaTemporariaParaCargoNovo() {
+        when(usuarioRepository.findByEmail("bispo@email.com")).thenReturn(Optional.empty());
+        when(usuarioRepository.existsByDocumento("98765432100")).thenReturn(false);
+        when(passwordEncoder.encode("12345678")).thenReturn("hash-temporario");
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Usuario criado = usuarioService.criarParaCargo(
+                "Bispo Novo", "bispo@email.com", "987.654.321-00",
+                NivelAcesso.PASTOR_PRESIDENTE, 42L);
+
+        assertNotNull(criado);
+        assertEquals("bispo@email.com", criado.getEmail());
+        assertEquals("98765432100", criado.getDocumento());
+        assertEquals(NivelAcesso.PASTOR_PRESIDENTE, criado.getNivel());
+        assertEquals(42L, criado.getIdPessoa());
+        assertEquals("hash-temporario", criado.getSenha());
+        assertTrue(criado.isSenhaTemporaria());
+        assertEquals(0L, criado.getTokenVersion());
+    }
+
+    @Test
+    @DisplayName("Não deve duplicar usuário quando o e-mail do cargo já existe")
+    void naoDeveDuplicarUsuarioQuandoEmailJaExiste() {
+        Usuario existente = Usuario.builder()
+                .id(7L)
+                .nome("João Silva")
+                .email("joao@email.com")
+                .senha("hash-antigo")
+                .nivel(NivelAcesso.TESOUREIRO)
+                .idPessoa(10L)
+                .build();
+        when(usuarioRepository.findByEmail("joao@email.com")).thenReturn(Optional.of(existente));
+
+        Usuario resultado = usuarioService.criarParaCargo(
+                "João Silva", "joao@email.com", "12345678900",
+                NivelAcesso.TESOUREIRO, 10L);
+
+        assertSame(existente, resultado);
+        assertEquals("hash-antigo", resultado.getSenha());
+        verify(usuarioRepository, never()).save(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("Deve vincular idPessoa e ajustar o nível de usuário já existente")
+    void deveVincularPessoaEAjustarNivelDeUsuarioExistente() {
+        Usuario existente = Usuario.builder()
+                .id(7L)
+                .nome("Maria")
+                .email("maria@email.com")
+                .senha("hash-antigo")
+                .nivel(NivelAcesso.MEMBRO)
+                .build();
+        when(usuarioRepository.findByEmail("maria@email.com")).thenReturn(Optional.of(existente));
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Usuario resultado = usuarioService.criarParaCargo(
+                "Maria", "maria@email.com", null, NivelAcesso.SECRETARIO, 55L);
+
+        assertEquals(55L, resultado.getIdPessoa());
+        assertEquals(NivelAcesso.SECRETARIO, resultado.getNivel());
+        assertEquals("hash-antigo", resultado.getSenha());
+        assertFalse(resultado.isSenhaTemporaria());
+    }
+
+    @Test
+    @DisplayName("Não deve criar usuário quando o cargo não tem e-mail")
+    void naoDeveCriarUsuarioSemEmail() {
+        Usuario resultado = usuarioService.criarParaCargo(
+                "Sem Email", "  ", null, NivelAcesso.PASTOR_AUXILIAR, 1L);
+
+        assertNull(resultado);
+        verify(usuarioRepository, never()).save(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("Deve ignorar documento já usado por outro usuário ao criar o acesso")
+    void deveIgnorarDocumentoDuplicadoAoCriarAcesso() {
+        when(usuarioRepository.findByEmail("novo@email.com")).thenReturn(Optional.empty());
+        when(usuarioRepository.existsByDocumento("12345678900")).thenReturn(true);
+        when(passwordEncoder.encode("12345678")).thenReturn("hash-temporario");
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Usuario criado = usuarioService.criarParaCargo(
+                "Novo", "novo@email.com", "123.456.789-00", NivelAcesso.TESOUREIRO, 99L);
+
+        assertNotNull(criado);
+        assertNull(criado.getDocumento());
+        assertTrue(criado.isSenhaTemporaria());
+    }
+
+    @Test
+    @DisplayName("Pastor cadastrado também ganha registro em membros, para entrar em ministérios")
+    void pastorGanhaRegistroDeMembro() {
+        when(usuarioRepository.findByEmail("pastor@email.com")).thenReturn(Optional.empty());
+        when(usuarioRepository.existsByDocumento("11122233344")).thenReturn(false);
+        when(passwordEncoder.encode("12345678")).thenReturn("hash-temporario");
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(membroRepository.findByDocumentoIgnoreCase(anyString())).thenReturn(List.of());
+        when(membroRepository.save(any(Membro.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        usuarioService.criarParaCargo(
+                "Pastor Auxiliar", "pastor@email.com", "111.222.333-44",
+                NivelAcesso.PASTOR_AUXILIAR, 77L);
+
+        ArgumentCaptor<Membro> membroCaptor = ArgumentCaptor.forClass(Membro.class);
+        verify(membroRepository).save(membroCaptor.capture());
+        assertEquals("Pastor Auxiliar", membroCaptor.getValue().getNome());
+        assertEquals("11122233344", membroCaptor.getValue().getDocumento());
+    }
+
+    @Test
+    @DisplayName("Tesoureiro não ganha registro em membros")
+    void tesoureiroNaoGanhaRegistroDeMembro() {
+        when(usuarioRepository.findByEmail("tes@email.com")).thenReturn(Optional.empty());
+        when(usuarioRepository.existsByDocumento("55566677788")).thenReturn(false);
+        when(passwordEncoder.encode("12345678")).thenReturn("hash-temporario");
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        usuarioService.criarParaCargo(
+                "Tesoureiro", "tes@email.com", "555.666.777-88", NivelAcesso.TESOUREIRO, 88L);
+
+        verify(membroRepository, never()).save(any(Membro.class));
+    }
+
+    @Test
+    @DisplayName("Reconciliação cria membro para pastor antigo sem registro")
+    void reconciliacaoCriaMembroParaPastorAntigo() {
+        Usuario pastorAntigo = Usuario.builder()
+                .id(19L).nome("Novo Bisoi").email("bispo@email.com")
+                .documento("63634514000").nivel(NivelAcesso.PASTOR_PRESIDENTE).build();
+        when(usuarioRepository.findByNivelIn(anyList())).thenReturn(List.of(pastorAntigo));
+        when(membroRepository.findByDocumentoIgnoreCase(anyString())).thenReturn(List.of());
+        when(membroRepository.save(any(Membro.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        int criados = usuarioService.reconciliarMembrosDosPastores();
+
+        assertEquals(1, criados);
+        ArgumentCaptor<Membro> captor = ArgumentCaptor.forClass(Membro.class);
+        verify(membroRepository).save(captor.capture());
+        assertEquals("Novo Bisoi", captor.getValue().getNome());
+        assertEquals("63634514000", captor.getValue().getDocumento());
+    }
+
+    @Test
+    @DisplayName("Reconciliação não duplica membro já existente")
+    void reconciliacaoNaoDuplicaMembroExistente() {
+        Usuario pastorAntigo = Usuario.builder()
+                .id(20L).nome("Novo Presbiterio").email("presbiterio@email.com")
+                .documento("29509137090").nivel(NivelAcesso.PASTOR_AUXILIAR).build();
+        Membro existente = Membro.builder().id(99L).nome("Novo Presbiterio")
+                .documento("29509137090").build();
+        when(usuarioRepository.findByNivelIn(anyList())).thenReturn(List.of(pastorAntigo));
+        when(membroRepository.findByDocumentoIgnoreCase("29509137090")).thenReturn(List.of(existente));
+        when(membroRepository.save(any(Membro.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        int criados = usuarioService.reconciliarMembrosDosPastores();
+
+        assertEquals(0, criados);
+        verify(membroRepository).save(existente);
+    }
 }

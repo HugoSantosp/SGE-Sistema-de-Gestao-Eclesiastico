@@ -17,7 +17,6 @@ import com.sg.tesoureiros.Tesoureiro;
 import com.sg.tesoureiros.TesoureiroRepository;
 import com.sg.usuario.dto.UsuarioRequestDTO;
 import com.sg.usuario.dto.UsuarioResponseDTO;
-
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -27,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -145,6 +145,120 @@ public class UsuarioService implements UserDetailsService {
         criarOuAtualizarCargo(saved);
 
         return saved;
+    }
+
+    /**
+     * Cria o usuário de acesso a partir de um registro de cargo (bispo, presbítero,
+     * tesoureiro ou secretário). É o caminho inverso de {@link #criarOuAtualizarCargo}:
+     * aqui o cargo já existe e o usuário é que precisa nascer.
+     *
+     * <p>Quando já existe usuário com o e-mail informado, apenas vincula o
+     * {@code idPessoa} e ajusta o nível — não recria nem troca a senha, para não
+     * derrubar o acesso de quem já usa o sistema. Usuário novo nasce com a senha
+     * temporária padrão e a flag {@code senhaTemporaria} ligada.
+     *
+     * @return o usuário criado ou vinculado, ou {@code null} quando o cargo não tem e-mail
+     */
+    @Transactional
+    public Usuario criarParaCargo(String nome, String email, String documento,
+                                  NivelAcesso nivel, Long pessoaId) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        String emailNormalizado = email.trim();
+        Usuario existente = usuarioRepository.findByEmail(emailNormalizado).orElse(null);
+
+        if (existente != null) {
+            boolean alterou = false;
+            if (pessoaId != null && !pessoaId.equals(existente.getIdPessoa())) {
+                existente.setIdPessoa(pessoaId);
+                alterou = true;
+            }
+            if (existente.getNivel() != nivel) {
+                existente.setNivel(nivel);
+                alterou = true;
+            }
+            Usuario salvo = alterou ? usuarioRepository.save(existente) : existente;
+            garantirMembroDoPastor(salvo);
+            return salvo;
+        }
+
+        String documentoNormalizado = normalizarDocumento(documento);
+        if (!documentoNormalizado.isEmpty() && usuarioRepository.existsByDocumento(documentoNormalizado)) {
+            // Documento já pertence a outro usuário: não bloqueia o cadastro do cargo,
+            // apenas deixa o campo vazio neste usuário novo.
+            documentoNormalizado = null;
+        }
+
+        Usuario novo = Usuario.builder()
+                .nome(nome)
+                .email(emailNormalizado)
+                .documento(documentoNormalizado)
+                .senha(passwordEncoder.encode(SENHA_TEMPORARIA))
+                .senhaTemporaria(true)
+                .nivel(nivel)
+                .idPessoa(pessoaId)
+                .tokenVersion(0L)
+                .build();
+        Usuario salvo = usuarioRepository.save(novo);
+        garantirMembroDoPastor(salvo);
+        return salvo;
+    }
+
+    /**
+     * Garante que pastores também existam na tabela de membros.
+     *
+     * <p>O Meu Ministério vincula pessoas a ministérios e as designa em escalas pela
+     * tabela {@code membros}. Sem esse registro o pastor não aparece na lista de
+     * membros disponíveis nem consegue confirmar disponibilidade. O vínculo é feito
+     * pelo documento, a mesma chave canônica usada no restante do sistema.
+     *
+     * @return {@code true} quando um registro novo de membro foi criado
+     */
+    private boolean garantirMembroDoPastor(Usuario usuario) {
+        if (usuario.getNivel() != NivelAcesso.PASTOR_PRESIDENTE
+                && usuario.getNivel() != NivelAcesso.PASTOR_AUXILIAR) {
+            return false;
+        }
+        String documento = usuario.getDocumento() == null ? "" : usuario.getDocumento().trim();
+        if (documento.isEmpty()) {
+            return false;
+        }
+        Optional<Membro> existente = membroRepository.findByDocumentoIgnoreCase(documento).stream()
+                .findFirst()
+                .or(() -> membroRepository
+                        .findByDocumentoIgnoreCase(normalizarDocumento(documento)).stream()
+                        .findFirst());
+        Membro membro = existente.orElseGet(() -> Membro.builder()
+                .situacao(StatusMembro.ATIVO)
+                .dataCad(LocalDate.now())
+                .build());
+        membro.setNome(usuario.getNome());
+        membro.setDocumento(documento);
+        membroRepository.save(membro);
+        return existente.isEmpty();
+    }
+
+    /**
+     * Reconcilia pastores já cadastrados antes da criação automática de membros.
+     *
+     * <p>Pastores antigos têm usuário, mas não têm registro em {@code membros}, então
+     * não aparecem na lista de membros disponíveis do Meu Ministério. Este método é
+     * idempotente: pode rodar quantas vezes for chamado sem duplicar registros.
+     *
+     * @return quantidade de registros de membro criados nesta execução
+     */
+    @Transactional
+    public int reconciliarMembrosDosPastores() {
+        List<Usuario> pastores = usuarioRepository.findByNivelIn(
+                List.of(NivelAcesso.PASTOR_PRESIDENTE, NivelAcesso.PASTOR_AUXILIAR));
+        int criados = 0;
+        for (Usuario pastor : pastores) {
+            if (garantirMembroDoPastor(pastor)) {
+                criados++;
+            }
+        }
+        return criados;
     }
 
     @Transactional

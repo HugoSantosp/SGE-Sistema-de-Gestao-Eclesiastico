@@ -1,6 +1,8 @@
 package com.sg.tesoureiros;
 
+import com.sg.shared.enums.NivelAcesso;
 import com.sg.shared.exceptions.ResourceNotFoundException;
+import com.sg.usuario.UsuarioService;
 import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.List;
@@ -9,9 +11,11 @@ import java.util.List;
 public class TesoureiroService {
 
     private final TesoureiroRepository tesoureiroRepository;
+    private final UsuarioService usuarioService;
 
-    public TesoureiroService(TesoureiroRepository tesoureiroRepository) {
+    public TesoureiroService(TesoureiroRepository tesoureiroRepository, UsuarioService usuarioService) {
         this.tesoureiroRepository = tesoureiroRepository;
+        this.usuarioService = usuarioService;
     }
 
     public List<Tesoureiro> listarTodos() {
@@ -25,13 +29,19 @@ public class TesoureiroService {
 
     public Tesoureiro salvar(Tesoureiro tesoureiro) {
         if (tesoureiro.getDataCad() == null) tesoureiro.setDataCad(LocalDate.now());
-        return tesoureiroRepository.save(tesoureiro);
+        Tesoureiro salvo = tesoureiroRepository.save(tesoureiro);
+        usuarioService.criarParaCargo(salvo.getNome(), salvo.getEmail(), salvo.getDocumento(),
+                NivelAcesso.TESOUREIRO, salvo.getId());
+        return salvo;
     }
 
     public Tesoureiro atualizar(Long id, Tesoureiro tesoureiro) {
         buscarPorId(id);
         tesoureiro.setId(id);
-        return tesoureiroRepository.save(tesoureiro);
+        Tesoureiro salvo = tesoureiroRepository.save(tesoureiro);
+        usuarioService.criarParaCargo(salvo.getNome(), salvo.getEmail(), salvo.getDocumento(),
+                NivelAcesso.TESOUREIRO, salvo.getId());
+        return salvo;
     }
 
     public void deletar(Long id) {

@@ -1,6 +1,8 @@
 package com.sg.secretarios;
 
+import com.sg.shared.enums.NivelAcesso;
 import com.sg.shared.exceptions.ResourceNotFoundException;
+import com.sg.usuario.UsuarioService;
 import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.List;
@@ -9,9 +11,11 @@ import java.util.List;
 public class SecretarioService {
 
     private final SecretarioRepository secretarioRepository;
+    private final UsuarioService usuarioService;
 
-    public SecretarioService(SecretarioRepository secretarioRepository) {
+    public SecretarioService(SecretarioRepository secretarioRepository, UsuarioService usuarioService) {
         this.secretarioRepository = secretarioRepository;
+        this.usuarioService = usuarioService;
     }
 
     public List<Secretario> listarTodos() {
@@ -25,13 +29,19 @@ public class SecretarioService {
 
     public Secretario salvar(Secretario secretario) {
         if (secretario.getDataCad() == null) secretario.setDataCad(LocalDate.now());
-        return secretarioRepository.save(secretario);
+        Secretario salvo = secretarioRepository.save(secretario);
+        usuarioService.criarParaCargo(salvo.getNome(), salvo.getEmail(), salvo.getDocumento(),
+                NivelAcesso.SECRETARIO, salvo.getId());
+        return salvo;
     }
 
     public Secretario atualizar(Long id, Secretario secretario) {
         buscarPorId(id);
         secretario.setId(id);
-        return secretarioRepository.save(secretario);
+        Secretario salvo = secretarioRepository.save(secretario);
+        usuarioService.criarParaCargo(salvo.getNome(), salvo.getEmail(), salvo.getDocumento(),
+                NivelAcesso.SECRETARIO, salvo.getId());
+        return salvo;
     }
 
     public void deletar(Long id) {
