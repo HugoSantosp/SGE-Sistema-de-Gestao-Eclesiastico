@@ -19,9 +19,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @RestController
@@ -98,8 +101,8 @@ public class PublicController {
                         "cargo", u.getNivel() == NivelAcesso.PASTOR_PRESIDENTE ? "Pastor Presidente" : "Pastor Auxiliar"
                 )));
 
-        // 2. Busca bispos
-        bispoRepository.findAll().forEach(b -> result.add(Map.of(
+        // 2. Busca bispos (ignora registros internos do sistema)
+        bispoRepository.findBySistemaFalse().forEach(b -> result.add(Map.of(
                 "nome", b.getNome(),
                 "email", b.getEmail() != null ? b.getEmail() : "",
                 "foto", fotoAssinada(b.getFoto()),
@@ -116,11 +119,31 @@ public class PublicController {
 
         // 4. Remove a conta administrativa (Super ADM) de qualquer origem da lista,
         //    garantindo que ela nunca apareça na seção pública de Lideranças.
+        // 5. Deduplica: a mesma pessoa pode estar cadastrada em mais de uma origem
+        //    (usuário com cargo pastoral, bispos, presbíteros). Mantém a primeira
+        //    ocorrência, preservando a ordem pastor > bispo > presbítero.
         var visiveis = result.stream()
                 .filter(item -> !"admin@sge.com".equalsIgnoreCase(String.valueOf(item.get("email"))))
+                .collect(Collectors.toMap(this::chaveLideranca, item -> item,
+                        (primeiro, duplicado) -> primeiro, LinkedHashMap::new))
+                .values().stream()
                 .toList();
 
         return ResponseEntity.ok(visiveis);
+    }
+
+    /** Chave de deduplicação: nome normalizado (sem acentos/espaços extras); sem nome, o e-mail. */
+    private String chaveLideranca(Map<String, Object> item) {
+        String nome = normalizar(Objects.toString(item.get("nome"), ""));
+        if (!nome.isEmpty()) {
+            return "nome:" + nome;
+        }
+        return "email:" + normalizar(Objects.toString(item.get("email"), ""));
+    }
+
+    private String normalizar(String valor) {
+        String semAcento = Normalizer.normalize(valor, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return semAcento.trim().toLowerCase().replaceAll("\\s+", " ");
     }
 
     @GetMapping("/eventos")
