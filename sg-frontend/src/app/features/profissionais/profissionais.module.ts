@@ -18,7 +18,7 @@ const routes: Routes = [
       { name: 'especialidade', label: 'Especialidade', type: 'text' },
       { name: 'telefone', label: 'Telefone', type: 'text' },
       { name: 'email', label: 'Email', type: 'email' },
-      { name: 'foto', label: 'URL da Foto', type: 'text' },
+      { name: 'foto', label: 'Foto', type: 'image', uploadHint: 'JPG, PNG, GIF ou WebP até 15 MB' },
       { name: 'descricao', label: 'Descrição', type: 'textarea' }
     ]}
   },
@@ -29,7 +29,7 @@ const routes: Routes = [
       { name: 'especialidade', label: 'Especialidade', type: 'text' },
       { name: 'telefone', label: 'Telefone', type: 'text' },
       { name: 'email', label: 'Email', type: 'email' },
-      { name: 'foto', label: 'URL da Foto', type: 'text' },
+      { name: 'foto', label: 'Foto', type: 'image', uploadHint: 'JPG, PNG, GIF ou WebP até 15 MB' },
       { name: 'descricao', label: 'Descrição', type: 'textarea' }
     ]}
   }
