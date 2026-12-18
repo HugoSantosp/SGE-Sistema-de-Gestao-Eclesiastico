@@ -31,29 +31,51 @@
   </div>
 
   <ng-container *ngIf="!loading">
-    <div class="mm-card" *ngFor="let e of escalas" (click)="abrirEscala(e.id)">
-      <div class="d-flex align-items-center gap-3">
-        <div class="mm-escala-icon" [class.tem-foto]="fotoDe(e)">
-          <img *ngIf="fotoDe(e)" [src]="fotoDe(e) | uploadUrl" alt="">
-          <span *ngIf="!fotoDe(e)" class="mm-escala-inicial">{{ inicialDe(e) }}</span>
-        </div>
-        <div class="flex-grow-1">
-          <div class="mm-card-title">{{ e.titulo }}</div>
-          <div class="mm-card-sub">
-            <span *ngIf="!ministerioFiltro && e.nomeMinisterio" class="d-block fw-semibold text-primary">
-              {{ e.nomeMinisterio }}
-            </span>
-            {{ e.datasCount }} data(s) • {{ e.confirmacoesCount }} confirmação(ões)
-          </div>
-        </div>
-        <span class="badge" [class.badge-success]="e.aberta" [class.badge-secondary]="!e.aberta">
-          {{ e.aberta ? 'Aberta' : 'Fechada' }}
+    <div class="mm-grupo" *ngFor="let g of grupos" [class.aberto]="g.aberto">
+      <button type="button" class="mm-grupo-header" (click)="alternarGrupo(g)"
+              [attr.aria-expanded]="g.aberto" [attr.aria-label]="'Escalas de ' + g.nome">
+        <span class="mm-grupo-avatar" [class.tem-foto]="g.foto">
+          <img *ngIf="g.foto" [src]="g.foto | uploadUrl" alt="">
+          <span *ngIf="!g.foto" class="mm-grupo-inicial">{{ inicialDoGrupo(g) }}</span>
         </span>
-        <i class="bi bi-chevron-right text-muted"></i>
+
+        <span class="mm-grupo-info">
+          <span class="mm-grupo-nome">{{ g.nome }}</span>
+          <span class="mm-grupo-chips">
+            <span class="mm-chip mm-chip-aberta" *ngIf="g.abertas > 0">
+              <i class="bi bi-unlock-fill"></i>
+              {{ g.abertas }} aberta{{ g.abertas > 1 ? 's' : '' }}
+            </span>
+            <span class="mm-chip mm-chip-fechada" *ngIf="g.fechadas > 0">
+              <i class="bi bi-lock-fill"></i>
+              {{ g.fechadas }} fechada{{ g.fechadas > 1 ? 's' : '' }}
+            </span>
+          </span>
+        </span>
+
+        <span class="mm-grupo-toggle"><i class="bi bi-chevron-down"></i></span>
+      </button>
+
+      <div class="mm-grupo-body" *ngIf="g.aberto">
+        <button type="button" class="mm-escala-item" *ngFor="let e of g.escalas" (click)="abrirEscala(e.id)">
+          <span class="mm-escala-status" [class.aberta]="e.aberta"></span>
+          <span class="mm-escala-info">
+            <span class="mm-escala-titulo">{{ e.titulo }}</span>
+            <span class="mm-escala-meta">
+              <i class="bi bi-calendar3"></i> {{ e.datasCount }} data{{ e.datasCount > 1 ? 's' : '' }}
+              <span class="mm-escala-sep">•</span>
+              <i class="bi bi-check2-circle"></i> {{ e.confirmacoesCount }} confirmação{{ e.confirmacoesCount > 1 ? 'ões' : '' }}
+            </span>
+          </span>
+          <span class="mm-chip" [class.mm-chip-aberta]="e.aberta" [class.mm-chip-fechada]="!e.aberta">
+            {{ e.aberta ? 'Aberta' : 'Fechada' }}
+          </span>
+          <i class="bi bi-chevron-right mm-escala-seta"></i>
+        </button>
       </div>
     </div>
 
-    <div *ngIf="escalas.length === 0" class="empty-state">
+    <div *ngIf="grupos.length === 0" class="empty-state">
       <i class="bi bi-calendar-x"></i>
       <p>Nenhuma escala disponível no momento.<br>Quando o líder abrir uma escala, ela aparecerá aqui.</p>
     </div>

@@ -4,6 +4,18 @@ import { MmApiService } from '../../core/services/mm-api.service';
 import { MmAuthService } from '../../core/auth/mm-auth.service';
 import { EscalaResponse, MinisterioDoUsuario } from '../../core/models/mm.models';
 
+/** Escalas de um ministério, com os contadores usados no cabeçalho do grupo. */
+export interface GrupoEscalas {
+  ministerioId: number | null;
+  nome: string;
+  foto: string | null;
+  abertas: number;
+  fechadas: number;
+  escalas: EscalaResponse[];
+  /** Grupo começa recolhido; o usuário abre ao clicar no cabeçalho. */
+  aberto: boolean;
+}
+
 @Component({
   selector: 'app-escalas',
   templateUrl: './escalas.component.html',
@@ -11,6 +23,7 @@ import { EscalaResponse, MinisterioDoUsuario } from '../../core/models/mm.models
 })
 export class EscalasComponent implements OnInit {
   escalas: EscalaResponse[] = [];
+  grupos: GrupoEscalas[] = [];
   loading = true;
   error = '';
   ministerioFiltro: number | null = null;
@@ -43,6 +56,7 @@ export class EscalasComponent implements OnInit {
         this.escalas = this.ministerioFiltro
           ? lista.filter(e => e.ministerioId === this.ministerioFiltro)
           : lista;
+        this.agrupar();
         this.loading = false;
       },
       error: () => {
@@ -50,6 +64,58 @@ export class EscalasComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+  /**
+   * Agrupa as escalas por ministério para o usuário abrir só o que interessa.
+   * Todos os grupos começam recolhidos; quando a tela vem de um card de ministério
+   * (`?ministerio=`), aquele grupo já abre expandido.
+   */
+  private agrupar(): void {
+    const porMinisterio = new Map<number | null, GrupoEscalas>();
+
+    this.escalas.forEach(e => {
+      const chave = e.ministerioId ?? null;
+      let grupo = porMinisterio.get(chave);
+      if (!grupo) {
+        grupo = {
+          ministerioId: chave,
+          nome: (chave != null ? this.nomePorMinisterio.get(chave) : null)
+            || e.nomeMinisterio
+            || 'Sem ministério',
+          foto: chave != null ? (this.fotoPorMinisterio.get(chave) ?? null) : null,
+          abertas: 0,
+          fechadas: 0,
+          escalas: [],
+          aberto: false
+        };
+        porMinisterio.set(chave, grupo);
+      }
+      grupo.escalas.push(e);
+      if (e.aberta) grupo.abertas++;
+      else grupo.fechadas++;
+    });
+
+    this.grupos = Array.from(porMinisterio.values()).sort((a, b) => {
+      // Grupos com escala aberta primeiro; depois alfabético
+      if (a.abertas > 0 !== b.abertas > 0) return a.abertas > 0 ? -1 : 1;
+      return a.nome.localeCompare(b.nome, 'pt-BR');
+    });
+
+    if (this.ministerioFiltro != null) {
+      this.grupos.forEach(g => {
+        if (g.ministerioId === this.ministerioFiltro) g.aberto = true;
+      });
+    }
+  }
+
+  alternarGrupo(grupo: GrupoEscalas): void {
+    grupo.aberto = !grupo.aberto;
+  }
+
+  /** Inicial do ministério usada quando não há foto cadastrada. */
+  inicialDoGrupo(grupo: GrupoEscalas): string {
+    return (grupo.nome || '?').trim().charAt(0).toUpperCase();
   }
 
   /**
@@ -65,24 +131,11 @@ export class EscalasComponent implements OnInit {
           this.fotoPorMinisterio.set(m.id, m.foto);
           this.nomePorMinisterio.set(m.id, m.nome);
         });
+        // Nome e foto chegam depois das escalas: reagrupa para o cabeçalho não ficar sem eles
+        if (this.escalas.length > 0) this.agrupar();
       },
       error: () => {}
     });
-  }
-
-  /** Foto do ministério da escala, quando houver. */
-  fotoDe(e: EscalaResponse): string | null {
-    if (e.ministerioId == null) return null;
-    return this.fotoPorMinisterio.get(e.ministerioId) ?? null;
-  }
-
-  /** Inicial usada quando o ministério não tem foto. */
-  inicialDe(e: EscalaResponse): string {
-    const nome = (e.ministerioId != null ? this.nomePorMinisterio.get(e.ministerioId) : null)
-      || e.nomeMinisterio
-      || e.titulo
-      || '?';
-    return nome.trim().charAt(0).toUpperCase();
   }
 
   abrirEscala(id: number): void {

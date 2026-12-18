@@ -1,31 +1,231 @@
-.mm-escala-icon {
+/* ===== Grupos por ministério (mobile-first) ===== */
+.mm-grupo {
+  margin-bottom: 12px;
+}
+
+.mm-grupo-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mm-grupo-header:active {
+  transform: scale(0.985);
+  background: var(--bg-secondary);
+}
+
+.mm-grupo.aberto .mm-grupo-header {
+  border-color: var(--orange);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  box-shadow: none;
+}
+
+.mm-grupo-avatar {
   width: 46px;
   height: 46px;
+  flex-shrink: 0;
   border-radius: 14px;
   background: var(--orange-light);
   color: var(--orange);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
-  flex-shrink: 0;
   overflow: hidden;
 }
 
-.mm-escala-icon.tem-foto {
+.mm-grupo-avatar.tem-foto {
   background: transparent;
 }
 
-.mm-escala-icon img {
+.mm-grupo-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.mm-escala-inicial {
-  font-size: 1.05rem;
+.mm-grupo-inicial {
+  font-size: 1.1rem;
   font-weight: 700;
   line-height: 1;
   text-transform: uppercase;
+}
+
+.mm-grupo-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mm-grupo-nome {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mm-grupo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.mm-chip i {
+  font-size: 0.65rem;
+}
+
+.mm-chip-aberta {
+  background: rgba(34, 197, 94, 0.12);
+  color: #15803d;
+}
+
+.mm-chip-fechada {
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+}
+
+.mm-grupo-toggle {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s, background 0.2s, color 0.2s;
+}
+
+.mm-grupo.aberto .mm-grupo-toggle {
+  transform: rotate(180deg);
+  background: var(--orange-light);
+  color: var(--orange);
+}
+
+.mm-grupo-body {
+  border: 1px solid var(--orange);
+  border-top: none;
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+  background: var(--bg-card);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mm-escala-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  transition: background 0.2s, transform 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mm-escala-item:active {
+  transform: scale(0.985);
+  background: var(--orange-light);
+}
+
+.mm-escala-status {
+  width: 4px;
+  align-self: stretch;
+  border-radius: 999px;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.mm-escala-status.aberta {
+  background: #22c55e;
+}
+
+.mm-escala-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mm-escala-titulo {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mm-escala-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mm-escala-meta i {
+  font-size: 0.7rem;
+}
+
+.mm-escala-sep {
+  opacity: 0.6;
+}
+
+.mm-escala-seta {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+@media (max-width: 360px) {
+  .mm-escala-item .mm-chip {
+    display: none;
+  }
 }
