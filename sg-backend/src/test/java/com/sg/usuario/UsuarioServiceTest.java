@@ -258,8 +258,28 @@ class UsuarioServiceTest {
         assertTrue(usuarioSalvo.isSenhaTemporaria());
     }
 
-    // ===== salvar (atualizar com mudança de role) =====
+    @Test
+    @DisplayName("Documento em branco na edição mantém o documento atual")
+    void documentoEmBrancoNaEdicaoMantemValorAtual() {
+        usuario.setDocumento("");
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(Usuario.builder()
+                .id(1L)
+                .email("joao@email.com")
+                .documento("11122233344")
+                .nivel(NivelAcesso.TESOUREIRO)
+                .senha("$2a$10$hash")
+                .build()));
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(tesoureiroRepository.findByEmail(anyString())).thenReturn(Optional.of(tesoureiro));
+        when(tesoureiroRepository.save(any(Tesoureiro.class))).thenReturn(tesoureiro);
 
+        usuarioService.salvar(usuario);
+
+        verify(usuarioRepository, times(2)).save(usuarioCaptor.capture());
+        assertEquals("11122233344", usuarioCaptor.getAllValues().get(1).getDocumento());
+    }
+
+    // ===== salvar (atualizar com mudança de role) =====
     @Test
     @DisplayName("Deve remover cargo antigo e criar novo quando role mudar")
     void deveRemoverCargoAntigoECriarNovoQuandoRoleMudar() {

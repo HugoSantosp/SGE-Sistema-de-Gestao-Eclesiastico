@@ -37,7 +37,7 @@ const routes: Routes = [
     data: { title: 'Usuário', api: '/api/usuarios', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR'], fields: [
       { name: 'nome', label: 'Nome', type: 'text', required: true },
       { name: 'email', label: 'Email', type: 'email', required: true },
-      { name: 'documento', label: 'Documento (CPF/RG — vincula o login ao cadastro de membro)', type: 'text', required: true },
+      { name: 'documento', label: 'Documento (CPF/RG — opcional, vincula o login ao cadastro de membro)', type: 'text' },
       { name: 'nivel', label: 'Nível de Acesso', type: 'select', required: true, options: [
         { value: 'PASTOR_PRESIDENTE', label: '👑 Pastor Presidente' },
         { value: 'PASTOR_AUXILIAR', label: '🙏 Pastor Auxiliar' },
@@ -56,7 +56,7 @@ const routes: Routes = [
       { name: 'nome', label: 'Nome', type: 'text', required: true },
       { name: 'email', label: 'Email', type: 'email', required: true },
       { name: 'senha', label: 'Senha (deixe vazio para manter)', type: 'password' },
-      { name: 'documento', label: 'Documento (CPF/RG — vincula o login ao cadastro de membro)', type: 'text', required: true },
+      { name: 'documento', label: 'Documento (CPF/RG — opcional, vincula o login ao cadastro de membro)', type: 'text' },
       { name: 'nivel', label: 'Nível de Acesso', type: 'select', required: true, options: [
         { value: 'PASTOR_PRESIDENTE', label: '👑 Pastor Presidente' },
         { value: 'PASTOR_AUXILIAR', label: '🙏 Pastor Auxiliar' },

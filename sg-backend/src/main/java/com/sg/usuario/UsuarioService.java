@@ -118,6 +118,11 @@ public class UsuarioService implements UserDetailsService {
                 if (!senhaInformada) {
                     usuario.setSenha(usuarioExistente.getSenha());
                 }
+                // Documento em branco na edição mantém o valor atual: o campo é
+                // opcional e limpar a caixa não deve apagar o vínculo existente.
+                if (usuario.getDocumento() == null || usuario.getDocumento().isBlank()) {
+                    usuario.setDocumento(usuarioExistente.getDocumento());
+                }
             }
         }
 
