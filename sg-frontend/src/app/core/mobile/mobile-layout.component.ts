@@ -210,8 +210,8 @@ export class MobileLayoutComponent {
 
   extraMenuItems = [
     { route: 'perfil', label: 'Meu Perfil', icon: 'person-circle-outline' },
-    { route: 'bispos', label: 'Bispos', icon: 'people-outline' },
-    { route: 'presbiteros', label: 'Presbíteros', icon: 'people-outline' },
+    { route: 'bispos', label: 'Pastores Sênior', icon: 'people-outline' },
+    { route: 'presbiteros', label: 'Pastores Auxiliares', icon: 'people-outline' },
     { route: 'tesoureiros', label: 'Tesoureiros', icon: 'wallet-outline' },
     { route: 'secretarios', label: 'Secretários', icon: 'people-outline' },
     { route: 'cargos', label: 'Cargos', icon: 'pricetags-outline' },

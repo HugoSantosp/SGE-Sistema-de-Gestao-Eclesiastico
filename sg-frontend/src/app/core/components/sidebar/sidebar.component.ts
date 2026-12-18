@@ -34,8 +34,8 @@ export class SidebarComponent implements OnInit {
       label: 'Pessoas', icon: 'bi-people', expanded: false,
       roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR', 'SECRETARIO'],
       children: [
-        { label: 'Bispos', icon: 'bi-person-badge', route: '/bispos', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR'] },
-        { label: 'Presbíteros', icon: 'bi-person-check', route: '/presbiteros', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR'] },
+        { label: 'Pastores Sênior', icon: 'bi-person-badge', route: '/bispos', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR'] },
+        { label: 'Pastores Auxiliares', icon: 'bi-person-check', route: '/presbiteros', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR'] },
         { label: 'Tesoureiros', icon: 'bi-wallet2', route: '/tesoureiros', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR'] },
         { label: 'Secretários', icon: 'bi-journal-text', route: '/secretarios', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR', 'SECRETARIO'] },
         { label: 'Membros', icon: 'bi-person-lines-fill', route: '/membros', roles: ['PASTOR_PRESIDENTE', 'PASTOR_AUXILIAR', 'SECRETARIO'] },

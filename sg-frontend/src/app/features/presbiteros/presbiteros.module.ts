@@ -10,29 +10,29 @@ const routes: Routes = [
   {
     path: '',
     component: GenericListComponent,
-    data: { title: 'Presbíteros', api: '/api/presbiteros', icon: 'bi-person-check', columns: ['nome', 'email', 'telefone'] }
+    data: { title: 'Pastores Auxiliares', api: '/api/presbiteros', icon: 'bi-person-check', columns: ['nome', 'email', 'telefone'] }
   },
   {
     path: 'novo',
-    component: GenericFormComponent,    data: { title: 'Presbítero', api: '/api/presbiteros', fields: [
+    component: GenericFormComponent,    data: { title: 'Pastor Auxiliar', api: '/api/presbiteros', fields: [
       { name: 'nome', label: 'Nome', type: 'text', required: true },
       { name: 'email', label: 'Email', type: 'email', required: true },
       { name: 'documento', label: 'Documento', type: 'text' },
       { name: 'telefone', label: 'Telefone', type: 'text' },
       { name: 'endereco', label: 'Endereço', type: 'text' },
-      { name: 'foto', label: 'Foto', type: 'image', uploadHint: 'Foto do presbítero' },
+      { name: 'foto', label: 'Foto', type: 'image', uploadHint: 'Foto do pastor auxiliar' },
       { name: 'obs', label: 'Observações', type: 'textarea' }
     ]}
   },
   {
     path: 'editar/:id', component: GenericFormComponent,
-    data: { title: 'Presbítero', api: '/api/presbiteros', isEdit: true, fields: [
+    data: { title: 'Pastor Auxiliar', api: '/api/presbiteros', isEdit: true, fields: [
       { name: 'nome', label: 'Nome', type: 'text', required: true },
       { name: 'email', label: 'Email', type: 'email', required: true },
       { name: 'documento', label: 'Documento', type: 'text' },
       { name: 'telefone', label: 'Telefone', type: 'text' },
       { name: 'endereco', label: 'Endereço', type: 'text' },
-      { name: 'foto', label: 'Foto', type: 'image', uploadHint: 'Foto do presbítero' },
+      { name: 'foto', label: 'Foto', type: 'image', uploadHint: 'Foto do pastor auxiliar' },
       { name: 'obs', label: 'Observações', type: 'textarea' }
     ]}
   }

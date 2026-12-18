@@ -1,7 +1,7 @@
 <div *ngIf="loading" class="d-flex justify-content-center py-5"><div class="spinner"></div></div>
 
 <div *ngIf="!loading" class="card">
-  <h5 class="fw-semibold mb-4">{{ isEdit ? 'Editar' : 'Novo' }} Bispo</h5>
+  <h5 class="fw-semibold mb-4">{{ isEdit ? 'Editar' : 'Novo' }} Pastor Sênior</h5>
   <form (ngSubmit)="save()">
     <div class="row g-3">
       <div class="col-md-6"><label class="form-label">Nome *</label><input type="text" class="form-control" [(ngModel)]="form.nome" name="nome" required></div>
@@ -29,7 +29,7 @@
             <input #fileInput type="file" accept="image/*" style="display:none" (change)="onFotoSelected($event)">
           </div>
           <div class="small" style="color:#666;">
-            Foto do bispo
+            Foto do pastor sênior
             <div *ngIf="uploadingFoto"><div class="spinner-border spinner-border-sm" role="status"></div> Enviando…</div>
           </div>
         </div>
