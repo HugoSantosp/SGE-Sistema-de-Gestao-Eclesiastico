@@ -30,6 +30,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -50,6 +51,7 @@ class MeuMinisterioServiceTest {
     @Mock private EscalaService escalaService;
     @Mock private EscalaConflitoService escalaConflitoService;
     @Mock private UsuarioRepository usuarioRepository;
+    @Mock private com.sg.usuario.UsuarioService usuarioService;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private com.sg.config.CultoFixoRepository cultoFixoRepository;
     @Mock private com.sg.escala.EscalaDesignacaoRepository designacaoRepository;
@@ -63,7 +65,7 @@ class MeuMinisterioServiceTest {
         service = new MeuMinisterioService(
                 ministerioRepository, ministerioMembroRepository, membroRepository,
                 escalaRepository, escalaDataRepository, confirmacaoRepository,
-                escalaService, escalaConflitoService, usuarioRepository, passwordEncoder, cultoFixoRepository,
+                escalaService, escalaConflitoService, usuarioRepository, usuarioService, passwordEncoder, cultoFixoRepository,
                 designacaoRepository);
     }
 
@@ -256,5 +258,32 @@ class MeuMinisterioServiceTest {
         var detalhe = service.buscarRepertorio(50L, pastor);
 
         assertEquals(50L, detalhe.resumo().dataId());
+    }
+
+    @Test
+    @DisplayName("Pastor auxiliar resolve o membro pelo documento, não pelo idPessoa do cargo")
+    void pastorAuxiliarResolveMembroPorDocumento() {
+        // idPessoa de pastor aponta para presbiteros, não para membros
+        when(membroRepository.findByDocumentoIgnoreCase("12345678900"))
+                .thenReturn(List.of(membro(30L, "Pastor Auxiliar")));
+        when(confirmacaoRepository.findByEscalaIdAndMembroId(5L, 30L)).thenReturn(Optional.empty());
+
+        var pastor = Usuario.builder().id(9L).nivel(NivelAcesso.PASTOR_AUXILIAR)
+                .idPessoa(99L).documento("12345678900").build();
+
+        service.cancelarConfirmacao(5L, pastor);
+
+        verify(confirmacaoRepository).findByEscalaIdAndMembroId(5L, 30L);
+    }
+
+    @Test
+    @DisplayName("Membro comum continua resolvendo pelo idPessoa")
+    void membroComumResolvePorIdPessoa() {
+        when(membroRepository.findById(30L)).thenReturn(Optional.of(membro(30L, "Membro")));
+        when(confirmacaoRepository.findByEscalaIdAndMembroId(5L, 30L)).thenReturn(Optional.empty());
+
+        service.cancelarConfirmacao(5L, lider(30L));
+
+        verify(confirmacaoRepository).findByEscalaIdAndMembroId(5L, 30L);
     }
 }

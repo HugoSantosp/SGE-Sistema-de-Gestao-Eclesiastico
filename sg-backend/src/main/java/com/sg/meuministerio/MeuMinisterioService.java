@@ -76,6 +76,7 @@ public class MeuMinisterioService {
     private final EscalaService escalaService;
     private final EscalaConflitoService escalaConflitoService;
     private final UsuarioRepository usuarioRepository;
+    private final com.sg.usuario.UsuarioService usuarioService;
     private final PasswordEncoder passwordEncoder;
     private final com.sg.config.CultoFixoRepository cultoFixoRepository;
     private final com.sg.escala.EscalaDesignacaoRepository designacaoRepository;
@@ -92,6 +93,7 @@ public class MeuMinisterioService {
                                 EscalaService escalaService,
                                 EscalaConflitoService escalaConflitoService,
                                 UsuarioRepository usuarioRepository,
+                                com.sg.usuario.UsuarioService usuarioService,
                                 PasswordEncoder passwordEncoder,
                                 com.sg.config.CultoFixoRepository cultoFixoRepository,
                                 com.sg.escala.EscalaDesignacaoRepository designacaoRepository) {
@@ -104,6 +106,7 @@ public class MeuMinisterioService {
         this.escalaService = escalaService;
         this.escalaConflitoService = escalaConflitoService;
         this.usuarioRepository = usuarioRepository;
+        this.usuarioService = usuarioService;
         this.passwordEncoder = passwordEncoder;
         this.cultoFixoRepository = cultoFixoRepository;
         this.designacaoRepository = designacaoRepository;
@@ -171,12 +174,23 @@ public class MeuMinisterioService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * Lista membros ainda não vinculados ao ministério.
+     *
+     * <p>Não é {@code readOnly}: antes de listar, reconcilia pastores antigos que ainda
+     * não têm registro em {@code membros}. Sem escrita habilitada o Postgres rejeita o
+     * insert com "cannot execute INSERT in a read-only transaction".
+     */
+    @Transactional
     public List<MembroDisponivelDTO> listarMembrosDisponiveis(Long ministerioId, Usuario usuario) {
         validarLider(usuario, ministerioId);
         if (!ministerioRepository.existsById(ministerioId)) {
             throw new ResourceNotFoundException("Ministério", ministerioId);
         }
+
+        // Pastores cadastrados antes da criação automática de membros não têm registro
+        // em `membros` e por isso não apareceriam na lista. A reconciliação é idempotente.
+        usuarioService.reconciliarMembrosDosPastores();
 
         Set<Long> jaVinculados = ministerioMembroRepository.findByMinisterioId(ministerioId).stream()
                 .map(v -> v.getMembro().getId())
@@ -228,9 +242,13 @@ public class MeuMinisterioService {
                 
                 usuarioRepository.save(novoUsuario);
             } else {
-                // Se já existe Usuário, garante que o idPessoa está vinculado
+                // Se já existe Usuário, garante que o idPessoa está vinculado.
+                // Só para nível MEMBRO: nos cargos (pastor, tesoureiro, secretário) o
+                // idPessoa aponta para a tabela do cargo e não pode ser sobrescrito.
                 Usuario usuarioEncontrado = usuarioExistente.get();
-                if (usuarioEncontrado.getIdPessoa() == null || !usuarioEncontrado.getIdPessoa().equals(membro.getId())) {
+                if (usuarioEncontrado.getNivel() == NivelAcesso.MEMBRO
+                        && (usuarioEncontrado.getIdPessoa() == null
+                            || !usuarioEncontrado.getIdPessoa().equals(membro.getId()))) {
                     usuarioEncontrado.setIdPessoa(membro.getId());
                     usuarioRepository.save(usuarioEncontrado);
                 }
@@ -705,15 +723,27 @@ public class MeuMinisterioService {
     }
 
     /**
-     * Membro da igreja vinculado ao usuário (via idPessoa), independente do nível de acesso.
+     * Membro da igreja vinculado ao usuário, independente do nível de acesso.
      * Um pastor/tesoureiro/secretário que também serve em um ministério mantém seus vínculos
      * (papéis compostos) e pode confirmar disponibilidade normalmente.
+     *
+     * <p>O {@code idPessoa} é polimórfico: aponta para {@code membros} quando o nível é
+     * {@code MEMBRO} e para a tabela do cargo (bispos, presbíteros, tesoureiros, secretários)
+     * nos demais níveis. Por isso ele só é usado como atalho para {@code MEMBRO}; os outros
+     * níveis são resolvidos pelo documento, que é a chave canônica do vínculo.
      */
     private Optional<Membro> membroDoUsuario(Usuario usuario) {
-        if (usuario.getIdPessoa() == null) {
-            return Optional.empty();
+        if (usuario.getNivel() == NivelAcesso.MEMBRO && usuario.getIdPessoa() != null) {
+            Optional<Membro> porIdPessoa = membroRepository.findById(usuario.getIdPessoa());
+            if (porIdPessoa.isPresent()) {
+                return porIdPessoa;
+            }
         }
-        return membroRepository.findById(usuario.getIdPessoa());
+        String documento = usuario.getDocumento();
+        if (documento != null && !documento.isBlank()) {
+            return membroRepository.findByDocumentoIgnoreCase(documento.trim()).stream().findFirst();
+        }
+        return Optional.empty();
     }
 
     /**

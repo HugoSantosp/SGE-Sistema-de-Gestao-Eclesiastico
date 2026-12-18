@@ -58,6 +58,7 @@ class GeracaoDatasEscalaTest {
     @Mock private EscalaService escalaService;
     @Mock private EscalaConflitoService escalaConflitoService;
     @Mock private UsuarioRepository usuarioRepository;
+    @Mock private com.sg.usuario.UsuarioService usuarioService;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private CultoFixoRepository cultoFixoRepository;
     @Mock private com.sg.escala.EscalaDesignacaoRepository designacaoRepository;
@@ -73,7 +74,7 @@ class GeracaoDatasEscalaTest {
         service = new MeuMinisterioService(
                 ministerioRepository, ministerioMembroRepository, membroRepository,
                 escalaRepository, escalaDataRepository, confirmacaoRepository,
-                escalaService, escalaConflitoService, usuarioRepository, passwordEncoder,
+                escalaService, escalaConflitoService, usuarioRepository, usuarioService, passwordEncoder,
                 cultoFixoRepository, designacaoRepository);
     }
 
